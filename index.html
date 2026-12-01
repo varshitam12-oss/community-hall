@@ -1,0 +1,2999 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Samudaya Bhavana | Community Hall Booking & Management System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Playfair Display & Noto Sans Kannada -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              50: '#f2f7f4',
+              100: '#e0ede5',
+              600: '#21593c',
+              700: '#19472f',
+              800: '#133725',
+              900: '#0d2619',
+            },
+            beige: {
+              50: '#fdfcf9',
+              100: '#f7f3eb',
+              200: '#ede5d5',
+              300: '#dfd1b6',
+            },
+            gold: {
+              400: '#e2bd56',
+              500: '#c9a03b',
+              600: '#a88126',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Kannada', 'sans-serif'],
+            serif: ['Playfair Display', 'Noto Sans Kannada', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #fdfcf9;
+      color: #1f2937;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #c9a03b 0%, #e2bd56 50%, #a88126 100%);
+    }
+    .forest-gradient {
+      background: linear-gradient(135deg, #0d2619 0%, #19472f 60%, #21593c 100%);
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f7f3eb; }
+    ::-webkit-scrollbar-thumb { background: #19472f; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #c9a03b; }
+
+    /* Print styling for Booking Receipts */
+    @media print {
+      body * { visibility: hidden; }
+      #receipt-printable, #receipt-printable * { visibility: visible; }
+      #receipt-printable {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 20px;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-gold-500 selection:text-white">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-forest-900 text-white shadow-lg border-b border-gold-500/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-20">
+        <!-- Logo & Brand Name -->
+        <div onclick="navigateTo('home')" class="flex items-center gap-3 cursor-pointer group">
+          <div class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-forest-900 shadow-md group-hover:scale-105 transition-transform">
+            <i class="fa-solid fa-gopuram text-xl"></i>
+          </div>
+          <div>
+            <span class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-white block leading-none" data-i18n="brandName">Samudaya Bhavana</span>
+            <span class="text-[11px] uppercase tracking-widest text-gold-400 font-medium" data-i18n="brandTag">Community Hall Portal</span>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden lg:flex items-center gap-7 text-sm font-medium">
+          <button onclick="navigateTo('home')" class="nav-link hover:text-gold-400 transition-colors py-2" data-i18n="navHome">Home</button>
+          <button onclick="navigateTo('explore')" class="nav-link hover:text-gold-400 transition-colors py-2" data-i18n="navExplore">Explore Halls</button>
+          <button onclick="navigateTo('about')" class="nav-link hover:text-gold-400 transition-colors py-2" data-i18n="navAbout">About Us</button>
+          <button onclick="navigateTo('contact')" class="nav-link hover:text-gold-400 transition-colors py-2" data-i18n="navContact">Contact</button>
+        </nav>
+
+        <!-- Right Controls: Language, Notifications, Auth/Dashboard -->
+        <div class="flex items-center gap-3">
+          <!-- Language Switcher (English / Kannada) -->
+          <button onclick="toggleLanguage()" class="px-3 py-1.5 rounded-lg bg-forest-800 hover:bg-forest-700 border border-gold-500/40 text-xs font-semibold text-gold-400 flex items-center gap-1.5 transition" title="Switch Language">
+            <i class="fa-solid fa-language text-sm"></i>
+            <span id="lang-label">ಕನ್ನಡ</span>
+          </button>
+
+          <!-- Notification Bell (Visible when logged in) -->
+          <div id="notif-wrapper" class="relative hidden">
+            <button onclick="toggleNotifDropdown()" class="p-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-beige-100 relative transition">
+              <i class="fa-solid fa-bell"></i>
+              <span id="notif-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gold-500 text-forest-900 text-[11px] font-bold flex items-center justify-center">0</span>
+            </button>
+            <!-- Notification Dropdown -->
+            <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-beige-200 text-gray-800 overflow-hidden z-50">
+              <div class="px-4 py-3 bg-forest-900 text-white flex justify-between items-center">
+                <span class="font-semibold text-sm" data-i18n="notifications">Notifications</span>
+                <button onclick="markAllRead()" class="text-xs text-gold-400 hover:underline">Mark read</button>
+              </div>
+              <div id="notif-list" class="max-h-64 overflow-y-auto divide-y divide-gray-100 text-sm"></div>
+            </div>
+          </div>
+
+          <!-- Auth Buttons (Logged Out) -->
+          <div id="auth-buttons-guest" class="flex items-center gap-2">
+            <button onclick="openAuthModal('login')" class="px-4 py-2 rounded-xl text-sm font-semibold text-white hover:bg-forest-800 transition" data-i18n="navLogin">Login</button>
+            <button onclick="openAuthModal('register')" class="hidden sm:inline-flex px-4 py-2 rounded-xl text-sm font-semibold gold-gradient text-forest-900 shadow hover:opacity-95 transition" data-i18n="navRegister">Register</button>
+          </div>
+
+          <!-- User/Admin Profile Menu (Logged In) -->
+          <div id="auth-buttons-user" class="hidden items-center gap-2">
+            <button id="dashboard-nav-btn" onclick="goToDashboard()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gold-500 text-forest-900 hover:bg-gold-400 transition flex items-center gap-2 shadow">
+              <i class="fa-solid fa-gauge-high"></i>
+              <span id="nav-user-name">Dashboard</span>
+            </button>
+            <button onclick="logout()" class="p-2.5 rounded-xl bg-forest-800 hover:bg-red-700 text-white transition" title="Logout">
+              <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-xl bg-forest-800 text-white">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-forest-800 border-t border-forest-700 px-4 pt-3 pb-5 space-y-2">
+      <button onclick="navigateTo('home'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-forest-700 font-medium" data-i18n="navHome">Home</button>
+      <button onclick="navigateTo('explore'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-forest-700 font-medium" data-i18n="navExplore">Explore Halls</button>
+      <button onclick="navigateTo('about'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-forest-700 font-medium" data-i18n="navAbout">About Us</button>
+      <button onclick="navigateTo('contact'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-forest-700 font-medium" data-i18n="navContact">Contact</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT VIEWPORT -->
+  <main id="app-main" class="flex-grow">
+
+    <!-- ==================== VIEW 1: HOMEPAGE ==================== -->
+    <section id="view-home" class="view-section fade-in">
+      <!-- Hero Section -->
+      <div class="relative min-h-[600px] flex items-center bg-forest-900 overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1920&q=80"
+             onerror="this.src='https://placehold.co/1920x900/0d2619/c9a03b?text=Grand+Community+Hall'"
+             alt="Grand Community Hall"
+             class="absolute inset-0 w-full h-full object-cover opacity-35" />
+        <div class="absolute inset-0 bg-gradient-to-r from-forest-900 via-forest-900/85 to-transparent"></div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
+          <div class="max-w-2xl space-y-6">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-400 text-xs font-semibold tracking-wider uppercase">
+              <i class="fa-solid fa-sparkles"></i> <span data-i18n="heroBadge">Trusted Across Karnataka • Instant Verification</span>
+            </span>
+            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight" data-i18n="heroTitle">
+              Find the Perfect Venue for Every Occasion
+            </h1>
+            <p class="text-beige-200 text-base sm:text-lg leading-relaxed" data-i18n="heroSubtitle">
+              Discover, compare, and book verified community halls, convention centers, and cultural bhavanas for weddings, receptions, corporate summits, and family celebrations with transparent pricing.
+            </p>
+            <div class="flex flex-wrap gap-4 pt-2">
+              <button onclick="navigateTo('explore')" class="px-7 py-4 rounded-xl gold-gradient text-forest-900 font-bold text-base shadow-xl hover:scale-[1.02] transition flex items-center gap-2">
+                <span data-i18n="exploreBtn">Explore Halls</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+              <button onclick="openQuickDemoModal()" class="px-6 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-base backdrop-blur transition flex items-center gap-2">
+                <i class="fa-solid fa-user-shield text-gold-400"></i>
+                <span data-i18n="demoCredentials">Demo Login Accounts</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Search Bar Card -->
+          <div class="mt-12 bg-white rounded-2xl shadow-2xl p-4 sm:p-6 border border-beige-200">
+            <form onsubmit="handleHeroSearch(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-forest-800 mb-1.5" data-i18n="searchLocation">Location / City</label>
+                <div class="relative">
+                  <i class="fa-solid fa-location-dot absolute left-3.5 top-3.5 text-gold-600"></i>
+                  <select id="hero-location" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-gray-200 bg-beige-50 text-sm font-medium focus:ring-2 focus:ring-forest-700 outline-none">
+                    <option value="">All Locations</option>
+                    <option value="Bengaluru">Bengaluru</option>
+                    <option value="Mysuru">Mysuru</option>
+                    <option value="Hubballi">Hubballi</option>
+                    <option value="Sindhanur">Sindhanur</option>
+                    <option value="Mangaluru">Mangaluru</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-forest-800 mb-1.5" data-i18n="searchDate">Event Date</label>
+                <div class="relative">
+                  <i class="fa-regular fa-calendar absolute left-3.5 top-3.5 text-gold-600"></i>
+                  <input type="date" id="hero-date" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-gray-200 bg-beige-50 text-sm font-medium focus:ring-2 focus:ring-forest-700 outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-forest-800 mb-1.5" data-i18n="searchGuests">Number of Guests</label>
+                <div class="relative">
+                  <i class="fa-solid fa-users absolute left-3.5 top-3.5 text-gold-600"></i>
+                  <select id="hero-guests" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-gray-200 bg-beige-50 text-sm font-medium focus:ring-2 focus:ring-forest-700 outline-none">
+                    <option value="0">Any Capacity</option>
+                    <option value="100">100+ Guests</option>
+                    <option value="300">300+ Guests</option>
+                    <option value="600">600+ Guests</option>
+                    <option value="1000">1000+ Guests</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-forest-800 mb-1.5" data-i18n="searchBudget">Max Budget (₹)</label>
+                <div class="relative">
+                  <i class="fa-solid fa-indian-rupee-sign absolute left-3.5 top-3.5 text-gold-600"></i>
+                  <select id="hero-budget" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-gray-200 bg-beige-50 text-sm font-medium focus:ring-2 focus:ring-forest-700 outline-none">
+                    <option value="999999">Any Budget</option>
+                    <option value="25000">Up to ₹25,000</option>
+                    <option value="50000">Up to ₹50,000</option>
+                    <option value="100000">Up to ₹1,00,000</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 px-5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-magnifying-glass text-gold-400"></i>
+                <span data-i18n="searchBtn">Check Availability</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Community Halls -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+          <div>
+            <span class="text-gold-600 font-bold text-xs uppercase tracking-widest" data-i18n="featuredSub">Handpicked Venues</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-forest-900 mt-1" data-i18n="featuredTitle">Featured Community Halls</h2>
+          </div>
+          <button onclick="navigateTo('explore')" class="text-forest-800 hover:text-gold-600 font-semibold text-sm flex items-center gap-2 transition">
+            <span data-i18n="viewAllHalls">View All Venues</span> <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+        <div id="featured-halls-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+      </div>
+
+      <!-- Why Choose Us Section -->
+      <div class="bg-beige-100 py-20 border-y border-beige-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-2xl mx-auto mb-14">
+            <span class="text-gold-600 font-bold text-xs uppercase tracking-widest">Seamless Experience</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-forest-900 mt-1" data-i18n="whyTitle">Why Choose Samudaya Bhavana?</h2>
+            <p class="text-gray-600 mt-3 text-sm sm:text-base">Designed to eliminate booking conflicts, hidden charges, and endless venue visits.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white p-7 rounded-2xl shadow-sm border border-beige-200 hover:shadow-md transition">
+              <div class="w-12 h-12 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center text-xl mb-5 border border-forest-100">
+                <i class="fa-solid fa-calendar-check"></i>
+              </div>
+              <h3 class="font-bold text-lg text-forest-900 mb-2">Real-Time Availability</h3>
+              <p class="text-sm text-gray-600 leading-relaxed">Interactive date and time-slot calendar prevents overlapping reservations automatically.</p>
+            </div>
+
+            <div class="bg-white p-7 rounded-2xl shadow-sm border border-beige-200 hover:shadow-md transition">
+              <div class="w-12 h-12 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center text-xl mb-5 border border-forest-100">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+              </div>
+              <h3 class="font-bold text-lg text-forest-900 mb-2">100% Transparent Pricing</h3>
+              <p class="text-sm text-gray-600 leading-relaxed">Clear breakdown of hall rent, catering, decor, taxes, and advance deposit before booking.</p>
+            </div>
+
+            <div class="bg-white p-7 rounded-2xl shadow-sm border border-beige-200 hover:shadow-md transition">
+              <div class="w-12 h-12 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center text-xl mb-5 border border-forest-100">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h3 class="font-bold text-lg text-forest-900 mb-2">Verified Halls & Amenities</h3>
+              <p class="text-sm text-gray-600 leading-relaxed">Every listed hall is inspected for safety, parking, generator backup, and dining hygiene.</p>
+            </div>
+
+            <div class="bg-white p-7 rounded-2xl shadow-sm border border-beige-200 hover:shadow-md transition">
+              <div class="w-12 h-12 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center text-xl mb-5 border border-forest-100">
+                <i class="fa-solid fa-receipt"></i>
+              </div>
+              <h3 class="font-bold text-lg text-forest-900 mb-2">Instant Digital Receipts</h3>
+              <p class="text-sm text-gray-600 leading-relaxed">Track approval status online and print or download official payment receipts anytime.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Facilities & Services -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+          <span class="text-gold-600 font-bold text-xs uppercase tracking-widest">All-In-One Event Support</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-forest-900 mt-1" data-i18n="facilitiesTitle">Facilities & Event Services</h2>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div class="bg-white border border-beige-200 rounded-2xl p-5 text-center hover:border-gold-500 transition">
+            <i class="fa-solid fa-snowflake text-2xl text-forest-700 mb-3"></i>
+            <p class="font-semibold text-sm text-forest-900">Central A/C</p>
+          </div>
+          <div class="bg-white border border-beige-200 rounded-2xl p-5 text-center hover:border-gold-500 transition">
+            <i class="fa-solid fa-square-parking text-2xl text-forest-700 mb-3"></i>
+            <p class="font-semibold text-sm text-forest-900">Valet Parking</p>
+          </div>
+          <div class="bg-white border border-beige-200 rounded-2xl p-5 text-center hover:border-gold-500 transition">
+            <i class="fa-solid fa-utensils text-2xl text-forest-700 mb-3"></i>
+            <p class="font-semibold text-sm text-forest-900">Veg/Non-Veg Dining</p>
+          </div>
+          <div class="bg-white border border-beige-200 rounded-2xl p-5 text-center hover:border-gold-500 transition">
+            <i class="fa-solid fa-wand-magic-sparkles text-2xl text-forest-700 mb-3"></i>
+            <p class="font-semibold text-sm text-forest-900">Stage Decoration</p>
+          </div>
+          <div class="bg-white border border-beige-200 rounded-2xl p-5 text-center hover:border-gold-500 transition">
+            <i class="fa-solid fa-bolt text-2xl text-forest-700 mb-3"></i>
+            <p class="font-semibold text-sm text-forest-900">24/7 Power Backup</p>
+          </div>
+          <div class="bg-white border border-beige-200 rounded-2xl p-5 text-center hover:border-gold-500 transition">
+            <i class="fa-solid fa-bed text-2xl text-forest-700 mb-3"></i>
+            <p class="font-semibold text-sm text-forest-900">Bridal & Guest Rooms</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer Reviews & Ratings -->
+      <div class="bg-forest-900 text-white py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-12 gap-4">
+            <div>
+              <span class="text-gold-400 font-bold text-xs uppercase tracking-widest">Testimonials</span>
+              <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1" data-i18n="reviewsTitle">What Our Hosts Say</h2>
+            </div>
+            <div class="flex items-center gap-2 bg-forest-800 px-4 py-2 rounded-xl border border-gold-500/30">
+              <i class="fa-solid fa-star text-gold-400"></i>
+              <span class="font-bold">4.8 / 5.0</span>
+              <span class="text-xs text-beige-200">(420+ Verified Events)</span>
+            </div>
+          </div>
+
+          <div id="home-reviews-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+      </div>
+
+      <!-- FAQ Section -->
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div class="text-center mb-12">
+          <span class="text-gold-600 font-bold text-xs uppercase tracking-widest">Help Center</span>
+          <h2 class="font-serif text-3xl font-bold text-forest-900 mt-1" data-i18n="faqTitle">Frequently Asked Questions</h2>
+        </div>
+        <div class="space-y-4" id="faq-container"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: EXPLORE HALLS ==================== -->
+    <section id="view-explore" class="view-section hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="mb-8">
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-forest-900" data-i18n="exploreHeading">Explore Community Halls</h1>
+        <p class="text-gray-600 mt-1">Filter by location, seating capacity, budget, availability date, and essential facilities.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Filters Sidebar -->
+        <aside class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-beige-200 h-fit space-y-6">
+          <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+            <h2 class="font-bold text-forest-900 flex items-center gap-2"><i class="fa-solid fa-sliders text-gold-600"></i> Filters</h2>
+            <button onclick="resetFilters()" class="text-xs font-semibold text-gold-600 hover:underline">Reset All</button>
+          </div>
+
+          <!-- Keyword Search -->
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1.5">Hall Name</label>
+            <input type="text" id="filter-keyword" oninput="applyFilters()" placeholder="Search hall..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+
+          <!-- Location -->
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1.5">City / Location</label>
+            <select id="filter-location" onchange="applyFilters()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none">
+              <option value="">All Cities</option>
+              <option value="Bengaluru">Bengaluru</option>
+              <option value="Mysuru">Mysuru</option>
+              <option value="Hubballi">Hubballi</option>
+              <option value="Sindhanur">Sindhanur</option>
+              <option value="Mangaluru">Mangaluru</option>
+            </select>
+          </div>
+
+          <!-- Check Date Availability -->
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1.5">Available on Date</label>
+            <input type="date" id="filter-date" onchange="applyFilters()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+
+          <!-- Max Price Range -->
+          <div>
+            <div class="flex justify-between text-xs font-bold uppercase text-gray-500 mb-1.5">
+              <span>Max Price / Day</span>
+              <span id="price-range-val" class="text-forest-800">₹1,20,000</span>
+            </div>
+            <input type="range" id="filter-price" min="10000" max="120000" step="5000" value="120000" oninput="document.getElementById('price-range-val').innerText = '₹' + Number(this.value).toLocaleString('en-IN'); applyFilters()" class="w-full accent-forest-800" />
+          </div>
+
+          <!-- Seating Capacity -->
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1.5">Min Seating Capacity</label>
+            <select id="filter-capacity" onchange="applyFilters()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none">
+              <option value="0">Any Capacity</option>
+              <option value="150">150+ Guests</option>
+              <option value="300">300+ Guests</option>
+              <option value="500">500+ Guests</option>
+              <option value="800">800+ Guests</option>
+            </select>
+          </div>
+
+          <!-- Facilities Checkboxes -->
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-2">Facilities</label>
+            <div class="space-y-2 text-sm">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" value="Air Conditioning" onchange="applyFilters()" class="filter-facility rounded text-forest-800 focus:ring-forest-700" />
+                <span>Air Conditioning (A/C)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" value="Parking" onchange="applyFilters()" class="filter-facility rounded text-forest-800 focus:ring-forest-700" />
+                <span>Ample Parking</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" value="Catering" onchange="applyFilters()" class="filter-facility rounded text-forest-800 focus:ring-forest-700" />
+                <span>In-house Catering</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" value="Decoration" onchange="applyFilters()" class="filter-facility rounded text-forest-800 focus:ring-forest-700" />
+                <span>Stage Decoration</span>
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Halls Grid -->
+        <div class="lg:col-span-3">
+          <div class="flex justify-between items-center mb-5 bg-white px-5 py-3.5 rounded-xl border border-beige-200">
+            <span id="explore-count" class="text-sm font-semibold text-forest-900">Showing 6 halls</span>
+            <select id="sort-halls" onchange="applyFilters()" class="text-sm border-none bg-transparent font-semibold text-forest-800 focus:outline-none">
+              <option value="featured">Sort: Recommended</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="cap-desc">Capacity: Largest First</option>
+              <option value="rating-desc">Highest Rated</option>
+            </select>
+          </div>
+
+          <div id="explore-halls-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: HALL DETAILS & AVAILABILITY CALENDAR ==================== -->
+    <section id="view-hall-details" class="view-section hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <button onclick="navigateTo('explore')" class="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-forest-800 hover:text-gold-600 transition">
+        <i class="fa-solid fa-arrow-left"></i> Back to Explore Halls
+      </button>
+
+      <div id="hall-details-content"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: ABOUT US ==================== -->
+    <section id="view-about" class="view-section hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div class="space-y-6">
+          <span class="text-gold-600 font-bold text-xs uppercase tracking-widest">About Samudaya Bhavana</span>
+          <h1 class="font-serif text-4xl font-bold text-forest-900 leading-tight">Modernizing Community Venue Management Across Karnataka</h1>
+          <p class="text-gray-600 leading-relaxed">
+            Samudaya Bhavana was founded with a clear mission: to bring transparency, efficiency, and digital convenience to booking community halls, kalyana mantapas, and cultural auditoriums.
+          </p>
+          <p class="text-gray-600 leading-relaxed">
+            Whether you are planning a traditional wedding, a milestone birthday, a community panchayat gathering, or a corporate seminar, our centralized platform ensures real-time date verification, fair pricing, and instant digital documentation.
+          </p>
+          <div class="grid grid-cols-3 gap-4 pt-4">
+            <div class="bg-white p-4 rounded-2xl border border-beige-200 text-center">
+              <span class="font-serif text-2xl font-bold text-forest-800 block">25+</span>
+              <span class="text-xs text-gray-500 font-medium">Partner Venues</span>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-beige-200 text-center">
+              <span class="font-serif text-2xl font-bold text-forest-800 block">1,400+</span>
+              <span class="text-xs text-gray-500 font-medium">Events Hosted</span>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-beige-200 text-center">
+              <span class="font-serif text-2xl font-bold text-forest-800 block">99.8%</span>
+              <span class="text-xs text-gray-500 font-medium">Zero-Conflict Rate</span>
+            </div>
+          </div>
+        </div>
+        <div class="relative">
+          <img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1000&q=80"
+               onerror="this.src='https://placehold.co/800x600/19472f/ffffff?text=Community+Celebrations'"
+               alt="Community Celebration" class="rounded-3xl shadow-2xl w-full object-cover h-[420px]" />
+          <div class="absolute -bottom-6 -left-6 bg-forest-900 text-white p-6 rounded-2xl shadow-xl border border-gold-500/30 hidden sm:block">
+            <p class="font-serif text-lg font-bold text-gold-400">ISO Certified Process</p>
+            <p class="text-xs text-beige-200 mt-1">Verified hygiene, safety & fire compliance</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: CONTACT & ENQUIRY ==================== -->
+    <section id="view-contact" class="view-section hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-gold-600 font-bold text-xs uppercase tracking-widest">Get In Touch</span>
+        <h1 class="font-serif text-4xl font-bold text-forest-900 mt-1">Contact & Complaint Desk</h1>
+        <p class="text-gray-600 mt-2">Have questions about hall availability, bulk bookings, or need support? Reach out to our team.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="space-y-4">
+          <div class="bg-white p-6 rounded-2xl border border-beige-200 shadow-sm flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-location-dot"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-forest-900">Head Office</h3>
+              <p class="text-sm text-gray-600 mt-1">#42, Heritage Plaza, MG Road, Bengaluru & Regional Office at Sindhanur, Karnataka</p>
+            </div>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-beige-200 shadow-sm flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-phone"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-forest-900">24/7 Helpline</h3>
+              <p class="text-sm text-gray-600 mt-1">+91 80 2345 6789 / +91 98450 12345</p>
+            </div>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-beige-200 shadow-sm flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-envelope"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-forest-900">Email Support</h3>
+              <p class="text-sm text-gray-600 mt-1">support@samudayabhavana.in</p>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="submitEnquiry(event)" class="lg:col-span-2 bg-white p-8 rounded-2xl border border-beige-200 shadow-sm space-y-5">
+          <h2 class="font-serif text-2xl font-bold text-forest-900">Send an Enquiry or Complaint</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Your Name *</label>
+              <input type="text" id="enq-name" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Email or Phone *</label>
+              <input type="text" id="enq-contact" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Subject / Type</label>
+            <select id="enq-type" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none">
+              <option value="General Enquiry">General Booking Enquiry</option>
+              <option value="Custom Event Package">Custom Catering & Decor Package</option>
+              <option value="Complaint / Issue">Service Complaint / Feedback</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Message *</label>
+            <textarea id="enq-message" rows="4" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" placeholder="Describe your query or feedback..."></textarea>
+          </div>
+          <button type="submit" class="px-7 py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow transition">
+            Submit Message
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: USER DASHBOARD ==================== -->
+    <section id="view-user-dashboard" class="view-section hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 bg-forest-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg">
+        <div>
+          <span class="text-gold-400 text-xs font-bold uppercase tracking-widest">Customer Portal</span>
+          <h1 id="user-dash-greeting" class="font-serif text-2xl sm:text-3xl font-bold mt-1">Welcome back!</h1>
+          <p id="user-dash-meta" class="text-beige-200 text-sm mt-1"></p>
+        </div>
+        <button onclick="navigateTo('explore')" class="px-5 py-3 rounded-xl gold-gradient text-forest-900 font-bold text-sm shadow hover:opacity-95 transition flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i> Book New Hall
+        </button>
+      </div>
+
+      <!-- User Dashboard Tabs -->
+      <div class="flex flex-wrap gap-2 mb-6 border-b border-beige-200 pb-3">
+        <button onclick="switchUserTab('bookings')" id="utab-bookings" class="user-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-forest-800 text-white">My Bookings & Receipts</button>
+        <button onclick="switchUserTab('profile')" id="utab-profile" class="user-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-gray-700 hover:bg-beige-100">My Profile</button>
+        <button onclick="switchUserTab('feedback')" id="utab-feedback" class="user-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-gray-700 hover:bg-beige-100">Submit Review</button>
+      </div>
+
+      <div id="user-dashboard-body"></div>
+    </section>
+
+    <!-- ==================== VIEW 7: ADMIN DASHBOARD ==================== -->
+    <section id="view-admin-dashboard" class="view-section hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <!-- Admin Header -->
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 forest-gradient text-white p-6 sm:p-8 rounded-3xl shadow-xl border border-gold-500/30">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded bg-gold-500 text-forest-900 text-[11px] font-bold uppercase">Administrator</span>
+            <span class="text-beige-200 text-xs">Central Control System</span>
+          </div>
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold mt-1">Admin Management Dashboard</h1>
+        </div>
+        <button onclick="openHallFormModal()" class="px-5 py-3 rounded-xl gold-gradient text-forest-900 font-bold text-sm shadow-lg hover:scale-[1.02] transition flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i> Add New Community Hall
+        </button>
+      </div>
+
+      <!-- KPI Statistics Cards -->
+      <div id="admin-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-8"></div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="flex overflow-x-auto gap-2 mb-6 pb-2">
+        <button onclick="switchAdminTab('bookings')" id="atab-bookings" class="admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-forest-800 text-white shadow-sm">
+          <i class="fa-solid fa-calendar-check mr-1.5"></i> Booking Requests
+        </button>
+        <button onclick="switchAdminTab('halls')" id="atab-halls" class="admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-700 border border-beige-200 hover:bg-beige-100">
+          <i class="fa-solid fa-building-columns mr-1.5"></i> Hall Management
+        </button>
+        <button onclick="switchAdminTab('payments')" id="atab-payments" class="admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-700 border border-beige-200 hover:bg-beige-100">
+          <i class="fa-solid fa-indian-rupee-sign mr-1.5"></i> Payments & Receipts
+        </button>
+        <button onclick="switchAdminTab('users')" id="atab-users" class="admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-700 border border-beige-200 hover:bg-beige-100">
+          <i class="fa-solid fa-users mr-1.5"></i> Customers
+        </button>
+        <button onclick="switchAdminTab('reports')" id="atab-reports" class="admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-700 border border-beige-200 hover:bg-beige-100">
+          <i class="fa-solid fa-chart-pie mr-1.5"></i> Reports & Analytics
+        </button>
+        <button onclick="switchAdminTab('enquiries')" id="atab-enquiries" class="admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-700 border border-beige-200 hover:bg-beige-100">
+          <i class="fa-solid fa-envelope-open-text mr-1.5"></i> Enquiries
+        </button>
+      </div>
+
+      <div id="admin-dashboard-body" class="bg-white rounded-2xl shadow-sm border border-beige-200 p-5 sm:p-6"></div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-forest-900 text-beige-200 border-t border-gold-500/30 mt-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+        <div>
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-forest-900">
+              <i class="fa-solid fa-gopuram"></i>
+            </div>
+            <span class="font-serif text-xl font-bold text-white">Samudaya Bhavana</span>
+          </div>
+          <p class="text-sm text-beige-300 leading-relaxed">
+            Centralized online platform for searching, comparing, and booking verified community halls with real-time slot management.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-white uppercase text-xs tracking-wider mb-4">Quick Links</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><button onclick="navigateTo('home')" class="hover:text-gold-400 transition">Home</button></li>
+            <li><button onclick="navigateTo('explore')" class="hover:text-gold-400 transition">Explore Halls</button></li>
+            <li><button onclick="navigateTo('about')" class="hover:text-gold-400 transition">About Us</button></li>
+            <li><button onclick="navigateTo('contact')" class="hover:text-gold-400 transition">Contact & Support</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-white uppercase text-xs tracking-wider mb-4">Popular Cities</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><button onclick="filterByCity('Bengaluru')" class="hover:text-gold-400 transition">Bengaluru Halls</button></li>
+            <li><button onclick="filterByCity('Mysuru')" class="hover:text-gold-400 transition">Mysuru Halls</button></li>
+            <li><button onclick="filterByCity('Hubballi')" class="hover:text-gold-400 transition">Hubballi Halls</button></li>
+            <li><button onclick="filterByCity('Sindhanur')" class="hover:text-gold-400 transition">Sindhanur Halls</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-white uppercase text-xs tracking-wider mb-4">Contact Info</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-phone text-gold-400"></i> +91 80 2345 6789</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-envelope text-gold-400"></i> info@samudayabhavana.in</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-clock text-gold-400"></i> Mon - Sun: 8:00 AM - 10:00 PM</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="border-t border-forest-800 mt-10 pt-6 flex flex-col sm:flex-row justify-between items-center text-xs text-beige-300 gap-4">
+        <p>© 2026 Samudaya Bhavana — Community Hall Booking & Management System. All rights reserved.</p>
+        <div class="flex gap-4">
+          <button onclick="openAuthModal('login')" class="hover:text-gold-400">Admin Portal</button>
+          <span>•</span>
+          <span>Privacy Policy</span>
+          <span>•</span>
+          <span>Terms of Service</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. AUTHENTICATION MODAL (Login, Register, Forgot Password) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-beige-200 fade-in">
+      <div class="forest-gradient p-6 text-white flex justify-between items-center">
+        <div>
+          <h3 id="auth-modal-title" class="font-serif text-2xl font-bold">Welcome Back</h3>
+          <p id="auth-modal-subtitle" class="text-xs text-beige-200 mt-0.5">Sign in to manage your bookings</p>
+        </div>
+        <button onclick="closeModal('auth-modal')" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6">
+        <!-- Quick Demo Login Bar -->
+        <div class="mb-5 p-3 rounded-xl bg-beige-100 border border-beige-200 text-xs">
+          <p class="font-bold text-forest-900 mb-1.5">Quick One-Click Demo Access:</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="quickLogin('user')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-forest-800 text-white font-semibold hover:bg-forest-700 transition">Demo Customer</button>
+            <button type="button" onclick="quickLogin('admin')" class="flex-1 py-1.5 px-2.5 rounded-lg gold-gradient text-forest-900 font-bold hover:opacity-90 transition">Demo Admin</button>
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Email Address *</label>
+            <input type="email" id="login-email" required placeholder="ravi@example.com" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="block text-xs font-bold uppercase text-gray-500">Password *</label>
+              <button type="button" onclick="switchAuthMode('forgot')" class="text-xs font-semibold text-gold-600 hover:underline">Forgot Password?</button>
+            </div>
+            <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow transition">
+            Sign In
+          </button>
+          <p class="text-center text-xs text-gray-600 pt-2">
+            Don't have an account? <button type="button" onclick="switchAuthMode('register')" class="font-bold text-forest-800 hover:underline">Create Account</button>
+          </p>
+        </form>
+
+        <!-- Registration Form -->
+        <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Full Name *</label>
+            <input type="text" id="reg-name" required placeholder="e.g. Karthik Sharma" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Email Address *</label>
+            <input type="email" id="reg-email" required placeholder="karthik@example.com" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Phone Number *</label>
+            <input type="tel" id="reg-phone" required pattern="[0-9]{10}" placeholder="10-digit mobile number" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Password *</label>
+              <input type="password" id="reg-password" required minlength="6" placeholder="Min 6 chars" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Confirm *</label>
+              <input type="password" id="reg-confirm" required minlength="6" placeholder="Re-enter" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl gold-gradient text-forest-900 font-bold text-sm shadow transition">
+            Register Account
+          </button>
+          <p class="text-center text-xs text-gray-600 pt-1">
+            Already registered? <button type="button" onclick="switchAuthMode('login')" class="font-bold text-forest-800 hover:underline">Sign In</button>
+          </p>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="form-forgot" onsubmit="handleForgotPassword(event)" class="hidden space-y-4">
+          <p class="text-xs text-gray-600">Enter your registered email address and we will send password recovery instructions.</p>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Registered Email *</label>
+            <input type="email" id="forgot-email" required placeholder="you@example.com" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-forest-800 text-white font-bold text-sm shadow">
+            Send Reset Link
+          </button>
+          <p class="text-center text-xs text-gray-600">
+            <button type="button" onclick="switchAuthMode('login')" class="font-bold text-forest-800 hover:underline">Back to Login</button>
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. BOOKING FORM & PAYMENT MODAL -->
+  <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-beige-200 my-8 fade-in">
+      <div class="forest-gradient p-6 text-white flex justify-between items-center">
+        <div>
+          <span class="text-gold-400 text-xs font-bold uppercase tracking-wider">Instant Reservation</span>
+          <h3 id="booking-modal-hall-title" class="font-serif text-2xl font-bold">Book Community Hall</h3>
+        </div>
+        <button onclick="closeModal('booking-modal')" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitBooking(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="book-hall-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Customer Full Name *</label>
+            <input type="text" id="book-cust-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Contact Number *</label>
+            <input type="tel" id="book-cust-phone" required pattern="[0-9]{10}" placeholder="10-digit number" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Event Type *</label>
+            <select id="book-event-type" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none">
+              <option value="Wedding / Reception">Wedding / Reception</option>
+              <option value="Engagement / Naming Ceremony">Engagement / Naming Ceremony</option>
+              <option value="Birthday Party">Birthday Party</option>
+              <option value="Cultural Program">Cultural Program</option>
+              <option value="Corporate Meeting / Seminar">Corporate Meeting / Seminar</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Number of Guests *</label>
+            <input type="number" id="book-guests" required min="20" oninput="recalculateBookingPrice()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Event Date *</label>
+            <input type="date" id="book-date" required onchange="checkModalSlotAvailability()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Time Slot *</label>
+            <select id="book-slot" onchange="syncSlotTimes(); checkModalSlotAvailability(); recalculateBookingPrice()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-forest-700 outline-none">
+              <option value="Full Day">Full Day (08:00 AM - 10:00 PM)</option>
+              <option value="Morning">Morning (08:00 AM - 02:00 PM)</option>
+              <option value="Evening">Evening (04:00 PM - 10:00 PM)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Start</label>
+              <input type="time" id="book-start-time" value="08:00" required class="w-full px-2 py-2.5 rounded-xl border border-gray-200 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">End</label>
+              <input type="time" id="book-end-time" value="22:00" required class="w-full px-2 py-2.5 rounded-xl border border-gray-200 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Availability Status Banner inside Modal -->
+        <div id="modal-slot-status" class="p-3 rounded-xl text-xs font-semibold flex items-center gap-2 bg-forest-50 text-forest-800 border border-forest-100">
+          <i class="fa-solid fa-circle-check"></i> <span>Selected date and slot are available!</span>
+        </div>
+
+        <!-- Additional Add-on Services -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-2">Additional Services (Optional)</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-beige-50">
+              <input type="checkbox" id="addon-decor" value="12000" onchange="recalculateBookingPrice()" class="rounded text-forest-800" />
+              <div>
+                <span class="font-bold block text-forest-900">Floral Stage Decor</span>
+                <span class="text-gray-500">+ ₹12,000</span>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-beige-50">
+              <input type="checkbox" id="addon-catering" value="18000" onchange="recalculateBookingPrice()" class="rounded text-forest-800" />
+              <div>
+                <span class="font-bold block text-forest-900">Banquet Setup & Staff</span>
+                <span class="text-gray-500">+ ₹18,000</span>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-beige-50">
+              <input type="checkbox" id="addon-sound" value="5000" onchange="recalculateBookingPrice()" class="rounded text-forest-800" />
+              <div>
+                <span class="font-bold block text-forest-900">Pro Sound & Lighting</span>
+                <span class="text-gray-500">+ ₹5,000</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Special Requirements / Notes</label>
+          <textarea id="book-notes" rows="2" placeholder="e.g., Extra chairs, green room access early morning..." class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm outline-none"></textarea>
+        </div>
+
+        <!-- Transparent Price Breakdown -->
+        <div class="bg-beige-100 p-4 rounded-2xl border border-beige-300 space-y-2 text-sm">
+          <div class="flex justify-between text-gray-600">
+            <span>Hall Rental Charges</span>
+            <span id="price-hall-rent" class="font-semibold text-gray-900">₹0</span>
+          </div>
+          <div class="flex justify-between text-gray-600">
+            <span>Additional Service Charges</span>
+            <span id="price-addons" class="font-semibold text-gray-900">₹0</span>
+          </div>
+          <div class="flex justify-between text-gray-600">
+            <span>GST & Maintenance (5%)</span>
+            <span id="price-tax" class="font-semibold text-gray-900">₹0</span>
+          </div>
+          <div class="border-t border-beige-300 pt-2 flex justify-between font-bold text-base text-forest-900">
+            <span>Total Booking Amount</span>
+            <span id="price-total">₹0</span>
+          </div>
+          <div class="flex justify-between text-xs font-bold text-gold-600 bg-white px-3 py-2 rounded-lg">
+            <span>Advance Payment Required Now (30%)</span>
+            <span id="price-advance">₹0</span>
+          </div>
+        </div>
+
+        <!-- Simulated Payment Method -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1.5">Advance Payment Mode (Simulated Gateway)</label>
+          <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
+            <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-forest-700 bg-forest-50 text-forest-900 cursor-pointer">
+              <input type="radio" name="pay-mode" value="UPI / QR" checked class="accent-forest-800" /> UPI / QR
+            </label>
+            <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-gray-200 cursor-pointer">
+              <input type="radio" name="pay-mode" value="Credit/Debit Card" class="accent-forest-800" /> Card
+            </label>
+            <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-gray-200 cursor-pointer">
+              <input type="radio" name="pay-mode" value="Net Banking" class="accent-forest-800" /> NetBanking
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-submit-booking" class="w-full py-3.5 rounded-xl gold-gradient text-forest-900 font-bold text-base shadow-lg hover:opacity-95 transition">
+          Pay Advance & Submit Booking Request
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. BOOKING CONFIRMATION & PRINTABLE RECEIPT MODAL -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-beige-200 fade-in">
+      <div id="receipt-printable" class="p-6 sm:p-8 space-y-5">
+        <div class="flex justify-between items-start border-b border-gray-200 pb-4">
+          <div>
+            <div class="flex items-center gap-2 text-forest-900 font-serif font-bold text-xl">
+              <i class="fa-solid fa-gopuram text-gold-600"></i> Samudaya Bhavana
+            </div>
+            <p class="text-xs text-gray-500 mt-0.5">Official Community Hall Booking Receipt</p>
+          </div>
+          <span id="rec-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pending Approval</span>
+        </div>
+
+        <div class="bg-beige-50 p-4 rounded-xl border border-beige-200 flex justify-between items-center">
+          <div>
+            <span class="text-[11px] uppercase font-bold text-gray-400 block">Booking Reference</span>
+            <span id="rec-ref-id" class="font-mono font-bold text-lg text-forest-900">SB-2026-8841</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] uppercase font-bold text-gray-400 block">Issued On</span>
+            <span id="rec-issued-date" class="text-xs font-semibold text-gray-700">24 Nov 2026</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-y-3 text-sm">
+          <div>
+            <span class="text-xs text-gray-400 block">Customer Name</span>
+            <span id="rec-cust-name" class="font-semibold text-gray-900">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-400 block">Contact Number</span>
+            <span id="rec-cust-phone" class="font-semibold text-gray-900">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-400 block">Community Hall</span>
+            <span id="rec-hall-name" class="font-semibold text-forest-900">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-400 block">Event Type & Guests</span>
+            <span id="rec-event-info" class="font-semibold text-gray-900">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-400 block">Event Date</span>
+            <span id="rec-event-date" class="font-semibold text-gray-900">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-400 block">Time Slot</span>
+            <span id="rec-event-slot" class="font-semibold text-gray-900">-</span>
+          </div>
+        </div>
+
+        <div class="border-t border-dashed border-gray-300 pt-3 space-y-1.5 text-sm">
+          <div class="flex justify-between text-gray-600">
+            <span>Hall Rental + Add-ons + GST</span>
+            <span id="rec-total-amt" class="font-bold text-gray-900">₹0</span>
+          </div>
+          <div class="flex justify-between text-forest-800 font-semibold">
+            <span>Advance Paid (<span id="rec-pay-mode">UPI</span>)</span>
+            <span id="rec-adv-paid">₹0</span>
+          </div>
+          <div class="flex justify-between text-amber-700 font-semibold">
+            <span>Balance Due Before Event</span>
+            <span id="rec-bal-due">₹0</span>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-gray-400 text-center pt-2">
+          Note: Booking status will update to Approved upon admin verification. Carry this digital receipt on event day.
+        </p>
+      </div>
+
+      <div class="bg-gray-50 px-6 py-4 flex justify-between gap-3 border-t border-gray-200 no-print">
+        <button onclick="window.print()" class="flex-1 py-2.5 px-4 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-semibold text-sm flex items-center justify-center gap-2">
+          <i class="fa-solid fa-print"></i> Print / Save PDF
+        </button>
+        <button onclick="closeModal('receipt-modal')" class="py-2.5 px-5 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold text-sm">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. ADMIN ADD/EDIT HALL MODAL -->
+  <div id="hall-form-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-beige-200 my-8 fade-in">
+      <div class="forest-gradient p-6 text-white flex justify-between items-center">
+        <h3 id="hall-form-title" class="font-serif text-xl font-bold">Add Community Hall</h3>
+        <button onclick="closeModal('hall-form-modal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveHallForm(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="edit-hall-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Hall Name *</label>
+            <input type="text" id="hf-name" required class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">City / Location *</label>
+            <select id="hf-location" required class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm">
+              <option value="Bengaluru">Bengaluru</option>
+              <option value="Mysuru">Mysuru</option>
+              <option value="Hubballi">Hubballi</option>
+              <option value="Sindhanur">Sindhanur</option>
+              <option value="Mangaluru">Mangaluru</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Complete Address *</label>
+          <input type="text" id="hf-address" required class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Seating Capacity *</label>
+            <input type="number" id="hf-capacity" required min="50" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Price / Day (₹) *</label>
+            <input type="number" id="hf-price" required min="5000" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Operational Status</label>
+            <select id="hf-status" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm">
+              <option value="Available">Active & Available</option>
+              <option value="Maintenance">Under Maintenance</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Hall Photograph URL</label>
+          <input type="url" id="hf-image" placeholder="https://images.unsplash.com/..." class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Description *</label>
+          <textarea id="hf-desc" rows="2" required class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1.5">Available Facilities</label>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2"><input type="checkbox" value="Air Conditioning" class="hf-fac" /> Air Conditioning</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Parking" class="hf-fac" /> Parking</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Catering" class="hf-fac" /> Catering</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Decoration" class="hf-fac" /> Decoration</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Power Backup" class="hf-fac" /> Power Backup</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Guest Rooms" class="hf-fac" /> Guest Rooms</label>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow">
+          Save Community Hall
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. DEMO CREDENTIALS MODAL -->
+  <div id="demo-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-beige-200 space-y-4 fade-in">
+      <div class="flex justify-between items-center">
+        <h3 class="font-serif text-xl font-bold text-forest-900">Project Demonstration Accounts</h3>
+        <button onclick="closeModal('demo-modal')" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <p class="text-xs text-gray-600">Use these pre-configured accounts or one-click login buttons to demonstrate both Customer and Admin workflows:</p>
+      <div class="p-4 rounded-2xl bg-forest-50 border border-forest-100 space-y-1 text-xs">
+        <span class="font-bold text-forest-900 uppercase">Customer Account</span>
+        <p>Email: <code class="font-mono font-bold">ravi@example.com</code></p>
+        <p>Password: <code class="font-mono font-bold">user123</code></p>
+        <button onclick="closeModal('demo-modal'); quickLogin('user')" class="mt-2 w-full py-2 rounded-lg bg-forest-800 text-white font-semibold">Login as Customer</button>
+      </div>
+      <div class="p-4 rounded-2xl bg-beige-100 border border-beige-300 space-y-1 text-xs">
+        <span class="font-bold text-gold-600 uppercase">Administrator Account</span>
+        <p>Email: <code class="font-mono font-bold">admin@samudaya.in</code></p>
+        <p>Password: <code class="font-mono font-bold">admin123</code></p>
+        <button onclick="closeModal('demo-modal'); quickLogin('admin')" class="mt-2 w-full py-2 rounded-lg gold-gradient text-forest-900 font-bold">Login as Administrator</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ENGINE ==================== -->
+  <script>
+    // -------------------- 1. BILINGUAL DICTIONARY (ENGLISH & KANNADA) --------------------
+    let currentLang = 'en';
+    const i18n = {
+      en: {
+        brandName: "Samudaya Bhavana",
+        brandTag: "Community Hall Portal",
+        navHome: "Home",
+        navExplore: "Explore Halls",
+        navAbout: "About Us",
+        navContact: "Contact",
+        navLogin: "Login",
+        navRegister: "Register",
+        heroBadge: "Trusted Across Karnataka • Instant Verification",
+        heroTitle: "Find the Perfect Venue for Every Occasion",
+        heroSubtitle: "Discover, compare, and book verified community halls, convention centers, and cultural bhavanas for weddings, receptions, corporate summits, and family celebrations with transparent pricing.",
+        exploreBtn: "Explore Halls",
+        demoCredentials: "Demo Login Accounts",
+        searchLocation: "Location / City",
+        searchDate: "Event Date",
+        searchGuests: "Number of Guests",
+        searchBudget: "Max Budget (₹)",
+        searchBtn: "Check Availability",
+        featuredSub: "Handpicked Venues",
+        featuredTitle: "Featured Community Halls",
+        viewAllHalls: "View All Venues",
+        whyTitle: "Why Choose Samudaya Bhavana?",
+        facilitiesTitle: "Facilities & Event Services",
+        reviewsTitle: "What Our Hosts Say",
+        faqTitle: "Frequently Asked Questions",
+        exploreHeading: "Explore Community Halls",
+        notifications: "Notifications"
+      },
+      kn: {
+        brandName: "ಸಮುದಾಯ ಭವನ",
+        brandTag: "ಕಲ್ಯಾಣ ಮಂಟಪ ಬುಕಿಂಗ್ ಪೋರ್ಟಲ್",
+        navHome: "ಮುಖಪುಟ",
+        navExplore: "ಭವನಗಳನ್ನು ಹುಡುಕಿ",
+        navAbout: "ನಮ್ಮ ಬಗ್ಗೆ",
+        navContact: "ಸಂಪರ್ಕಿಸಿ",
+        navLogin: "ಲಾಗಿನ್",
+        navRegister: "ನೋಂದಣಿ",
+        heroBadge: "ಕರ್ನಾಟಕದಾದ್ಯಂತ ವಿಶ್ವಾಸಾರ್ಹ • ತಕ್ಷಣದ ದೃಢೀಕರಣ",
+        heroTitle: "ಪ್ರತಿ ಶುಭ ಸಮಾರಂಭಕ್ಕೂ ಸೂಕ್ತವಾದ ಭವನವನ್ನು ಹುಡುಕಿ",
+        heroSubtitle: "ಮದುವೆ, ಆರತಕ್ಷತೆ, ಹುಟ್ಟುಹಬ್ಬ, ಸಾಂಸ್ಕೃತಿಕ ಕಾರ್ಯಕ್ರಮಗಳು ಮತ್ತು ಸಭೆಗಳಿಗಾಗಿ ಸುಸಜ್ಜಿತ ಸಮುದಾಯ ಭವನಗಳನ್ನು ಪಾರದರ್ಶಕ ದರದಲ್ಲಿ ಆನ್‌ಲೈನ್ ಮೂಲಕ ಬುಕ್ ಮಾಡಿ.",
+        exploreBtn: "ಭವನಗಳನ್ನು ವೀಕ್ಷಿಸಿ",
+        demoCredentials: "ಡೆಮೊ ಲಾಗಿನ್ ಖಾತೆಗಳು",
+        searchLocation: "ಸ್ಥಳ / ನಗರ",
+        searchDate: "ಕಾರ್ಯಕ್ರಮದ ದಿನಾಂಕ",
+        searchGuests: "ಅತಿಥಿಗಳ ಸಂಖ್ಯೆ",
+        searchBudget: "ಗರಿಷ್ಠ ಬಜೆಟ್ (₹)",
+        searchBtn: "ಲಭ್ಯತೆ ಪರಿಶೀಲಿಸಿ",
+        featuredSub: "ಆಯ್ದ ಪ್ರಮುಖ ಭವನಗಳು",
+        featuredTitle: "ಪ್ರಮುಖ ಸಮುದಾಯ ಭವನಗಳು",
+        viewAllHalls: "ಎಲ್ಲಾ ಭವನಗಳನ್ನು ನೋಡಿ",
+        whyTitle: "ಸಮುದಾಯ ಭವನವನ್ನು ಏಕೆ ಆರಿಸಬೇಕು?",
+        facilitiesTitle: "ಸೌಲಭ್ಯಗಳು ಮತ್ತು ಸೇವೆಗಳು",
+        reviewsTitle: "ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯಗಳು",
+        faqTitle: "ಪದೇ ಪದೇ ಕೇಳಲಾಗುವ ಪ್ರಶ್ನೆಗಳು",
+        exploreHeading: "ಸಮುದಾಯ ಭವನಗಳನ್ನು ಅನ್ವೇಷಿಸಿ",
+        notifications: "ಸೂಚನೆಗಳು"
+      }
+    };
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'kn' : 'en';
+      document.getElementById('lang-label').innerText = currentLang === 'en' ? 'ಕನ್ನಡ' : 'English';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[currentLang][key]) {
+          el.innerText = i18n[currentLang][key];
+        }
+      });
+      showToast(currentLang === 'kn' ? 'ಭಾಷೆಯನ್ನು ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ' : 'Language switched to English', 'info');
+    }
+
+    // -------------------- 2. IN-MEMORY RELATIONAL DATABASE STATE --------------------
+    const todayStr = new Date().toISOString().split('T')[0];
+    function addDays(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    const dbState = {
+      currentUser: null,
+      selectedHallId: null,
+      calendarMonth: new Date().getMonth(),
+      calendarYear: new Date().getFullYear(),
+      selectedCalDate: addDays(3),
+
+      users: [
+        { id: 'U1', name: 'Ravi Kulkarni', email: 'ravi@example.com', phone: '9845011223', password: 'user123', role: 'user', status: 'Active', joined: '2026-01-12' },
+        { id: 'U2', name: 'Sneha Hegde', email: 'sneha@example.com', phone: '9900122334', password: 'user123', role: 'user', status: 'Active', joined: '2026-02-18' },
+        { id: 'U3', name: 'Manjunath Patil', email: 'manju@example.com', phone: '9741255667', password: 'user123', role: 'user', status: 'Active', joined: '2026-04-05' },
+        { id: 'ADM1', name: 'System Administrator', email: 'admin@samudaya.in', phone: '9845099999', password: 'admin123', role: 'admin', status: 'Active', joined: '2025-11-01' }
+      ],
+
+      halls: [
+        {
+          id: 'H1',
+          name: 'Sri Krishna Rajendra Convention Bhavana',
+          location: 'Bengaluru',
+          address: '#18, Palace Cross Road, Malleshwaram, Bengaluru - 560003',
+          capacity: 850,
+          pricePerDay: 65000,
+          rating: 4.9,
+          reviewsCount: 128,
+          status: 'Available',
+          featured: true,
+          images: [
+            'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=1200&q=80'
+          ],
+          description: 'An iconic heritage-inspired grand convention hall in the heart of Bengaluru featuring pillarless architecture, plush acoustic ceilings, a 400-seater dining hall, and 8 air-conditioned guest suites.',
+          facilities: ['Air Conditioning', 'Parking', 'Catering', 'Decoration', 'Power Backup', 'Guest Rooms'],
+          rules: [
+            'Loudspeakers and orchestra permitted up to 10:00 PM as per municipal guidelines.',
+            'Alcohol and smoking are strictly prohibited inside the premises.',
+            '50% balance payment must be cleared 7 days prior to the event date.',
+            'Cancellation 15+ days prior eligible for 80% advance refund.'
+          ]
+        },
+        {
+          id: 'H2',
+          name: 'Chamundi Heritage Community Hall',
+          location: 'Mysuru',
+          address: 'Opp. Karanji Lake, Nazarbad Main Road, Mysuru - 570010',
+          capacity: 600,
+          pricePerDay: 45000,
+          rating: 4.8,
+          reviewsCount: 94,
+          status: 'Available',
+          featured: true,
+          images: [
+            'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80'
+          ],
+          description: 'Surrounded by lush greenery near Chamundi foothills, this serene hall offers traditional sandalwood-carved stage pillars, spacious banana-leaf dining court, and ample bus/car parking.',
+          facilities: ['Air Conditioning', 'Parking', 'Catering', 'Power Backup', 'Guest Rooms'],
+          rules: [
+            'Traditional eco-friendly decor preferred; plastic flex banners prohibited.',
+            'Kitchen handover at 5:00 AM on the morning of the event.',
+            'Valet parking attendants provided for events above 300 guests.'
+          ]
+        },
+        {
+          id: 'H3',
+          name: 'Tungabhadra Samudaya Bhavana',
+          location: 'Sindhanur',
+          address: 'Station Road, Near Bus Stand, Sindhanur, Raichur Dist - 584128',
+          capacity: 750,
+          pricePerDay: 35000,
+          rating: 4.9,
+          reviewsCount: 112,
+          status: 'Available',
+          featured: true,
+          images: [
+            'https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=80'
+          ],
+          description: 'Sindhanur’s premier community venue built for grand weddings, farmer conventions, and cultural festivals. Equipped with high-efficiency cooling, commercial kitchen, and 2-acre parking.',
+          facilities: ['Air Conditioning', 'Parking', 'Catering', 'Decoration', 'Power Backup'],
+          rules: [
+            'Full day slot runs from 7:00 AM to 10:30 PM.',
+            'In-house or empanelled caterers allowed with hygiene deposit.',
+            'Generator diesel charges included up to 8 hours of backup.'
+          ]
+        },
+        {
+          id: 'H4',
+          name: 'Kittur Rani Chennamma Cultural Center',
+          location: 'Hubballi',
+          address: 'Vidyanagar Main Road, Hubballi - 580021',
+          capacity: 450,
+          pricePerDay: 30000,
+          rating: 4.7,
+          reviewsCount: 67,
+          status: 'Available',
+          featured: false,
+          images: [
+            'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=80'
+          ],
+          description: 'Modern auditorium and banquet hall ideal for engagements, birthday celebrations, academic conferences, and cultural performances in North Karnataka.',
+          facilities: ['Air Conditioning', 'Parking', 'Decoration', 'Power Backup'],
+          rules: [
+            'Stage lighting and projector screen available on request.',
+            'No firecrackers allowed inside the compound.'
+          ]
+        },
+        {
+          id: 'H5',
+          name: 'Netravati Coastal Banquet & Hall',
+          location: 'Mangaluru',
+          address: 'Bejai Church Road, Mangaluru - 575004',
+          capacity: 350,
+          pricePerDay: 38000,
+          rating: 4.8,
+          reviewsCount: 83,
+          status: 'Available',
+          featured: false,
+          images: [
+            'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80'
+          ],
+          description: 'Fully air-conditioned coastal banquet hall with contemporary interiors, sea-breeze terrace lounge, and dedicated vegetarian & coastal catering kitchens.',
+          facilities: ['Air Conditioning', 'Catering', 'Decoration', 'Guest Rooms'],
+          rules: [
+            'Valet parking mandatory for evening receptions.',
+            'Outside decorators must coordinate 24 hours prior.'
+          ]
+        },
+        {
+          id: 'H6',
+          name: 'Vijayanagara Royal Mantapa',
+          location: 'Bengaluru',
+          address: '4th Block, Jayanagar, Bengaluru - 560011',
+          capacity: 1100,
+          pricePerDay: 95000,
+          rating: 4.9,
+          reviewsCount: 156,
+          status: 'Available',
+          featured: false,
+          images: [
+            'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=80'
+          ],
+          description: 'Luxury royal-themed convention palace with double-height ornate ceilings, 14 luxury rooms, VIP lounge, and banquet capacity for over 1,000 guests.',
+          facilities: ['Air Conditioning', 'Parking', 'Catering', 'Decoration', 'Power Backup', 'Guest Rooms'],
+          rules: [
+            'Dedicated event coordinator assigned upon booking approval.',
+            'Strict adherence to noise decibel limits after 10:00 PM.'
+          ]
+        }
+      ],
+
+      bookings: [
+        {
+          id: 'SB-2026-1041',
+          userId: 'U1',
+          customerName: 'Ravi Kulkarni',
+          customerPhone: '9845011223',
+          hallId: 'H1',
+          hallName: 'Sri Krishna Rajendra Convention Bhavana',
+          eventType: 'Wedding / Reception',
+          date: addDays(3),
+          slot: 'Full Day',
+          startTime: '08:00',
+          endTime: '22:00',
+          guests: 700,
+          notes: 'Need early morning access at 6 AM for Muhurtham setup.',
+          hallRent: 65000,
+          addonCost: 12000,
+          tax: 3850,
+          totalAmount: 80850,
+          advancePaid: 24255,
+          paymentMode: 'UPI / QR',
+          status: 'Approved',
+          createdAt: '2026-11-18'
+        },
+        {
+          id: 'SB-2026-1042',
+          userId: 'U2',
+          customerName: 'Sneha Hegde',
+          customerPhone: '9900122334',
+          hallId: 'H3',
+          hallName: 'Tungabhadra Samudaya Bhavana',
+          eventType: 'Engagement / Naming Ceremony',
+          date: addDays(5),
+          slot: 'Morning',
+          startTime: '08:00',
+          endTime: '14:00',
+          guests: 350,
+          notes: 'Traditional floral stage backdrop requested.',
+          hallRent: 21000,
+          addonCost: 12000,
+          tax: 1650,
+          totalAmount: 34650,
+          advancePaid: 10395,
+          paymentMode: 'Net Banking',
+          status: 'Pending',
+          createdAt: '2026-11-22'
+        },
+        {
+          id: 'SB-2026-1043',
+          userId: 'U3',
+          customerName: 'Manjunath Patil',
+          customerPhone: '9741255667',
+          hallId: 'H2',
+          hallName: 'Chamundi Heritage Community Hall',
+          eventType: 'Cultural Program',
+          date: addDays(8),
+          slot: 'Evening',
+          startTime: '16:00',
+          endTime: '22:00',
+          guests: 450,
+          notes: 'Classical dance & music annual fest.',
+          hallRent: 27000,
+          addonCost: 5000,
+          tax: 1600,
+          totalAmount: 33600,
+          advancePaid: 10080,
+          paymentMode: 'Credit/Debit Card',
+          status: 'Pending',
+          createdAt: '2026-11-23'
+        },
+        {
+          id: 'SB-2026-0988',
+          userId: 'U1',
+          customerName: 'Ravi Kulkarni',
+          customerPhone: '9845011223',
+          hallId: 'H4',
+          hallName: 'Kittur Rani Chennamma Cultural Center',
+          eventType: 'Birthday Party',
+          date: '2026-10-14',
+          slot: 'Evening',
+          startTime: '16:00',
+          endTime: '22:00',
+          guests: 200,
+          notes: '1st Birthday celebration.',
+          hallRent: 18000,
+          addonCost: 5000,
+          tax: 1150,
+          totalAmount: 24150,
+          advancePaid: 24150,
+          paymentMode: 'UPI / QR',
+          status: 'Approved',
+          createdAt: '2026-09-28'
+        }
+      ],
+
+      reviews: [
+        { id: 'R1', hallId: 'H1', hallName: 'Sri Krishna Rajendra Convention Bhavana', userName: 'Dr. Ramesh Rao', rating: 5, comment: 'Immaculate cleanliness, super courteous management, and seamless online booking experience for my daughter’s wedding.', date: '2026-10-20' },
+        { id: 'R2', hallId: 'H3', hallName: 'Tungabhadra Samudaya Bhavana', userName: 'Anitha Deshpande', rating: 5, comment: 'Best community hall in Sindhanur! Huge parking space and transparent pricing without any last-minute surprises.', date: '2026-11-04' },
+        { id: 'R3', hallId: 'H2', hallName: 'Chamundi Heritage Community Hall', userName: 'Prashanth Gowda', rating: 5, comment: 'The Mysuru heritage architecture looks royal in photos. Digital receipt and slot tracking saved us so much time.', date: '2026-11-11' }
+      ],
+
+      enquiries: [
+        { id: 'ENQ-01', name: 'Suresh Naik', contact: '9880112244', type: 'Custom Event Package', message: 'Do you provide 2-day wedding packages with 10 guest rooms at Vijayanagara Royal Mantapa?', date: '2026-11-23', status: 'Open' }
+      ],
+
+      notifications: [
+        { id: 'N1', userId: 'U1', text: 'Your booking SB-2026-1041 for Sri Krishna Rajendra Convention Bhavana has been APPROVED!', time: '2 hours ago', read: false },
+        { id: 'N2', userId: 'ADM1', text: 'New booking request SB-2026-1042 awaiting approval.', time: '1 hour ago', read: false }
+      ],
+
+      faqs: [
+        { q: 'How do I check if a community hall is available on my wedding date?', a: 'Click on "View Details" on any hall card to open the interactive Availability Calendar. Green dates are fully available, amber dates have partial morning/evening slots open, and red dates are fully booked.' },
+        { q: 'What percentage of advance payment is required to reserve a hall?', a: 'A 30% advance payment is required at the time of submitting your booking request. The remaining 70% balance can be paid up to 7 days before the event.' },
+        { q: 'Can two customers accidentally book the same hall at the same time?', a: 'No. Our conflict-prevention engine blocks overlapping Full Day, Morning, and Evening slots in real time.' },
+        { q: 'How do I download or print my official booking receipt?', a: 'Log in to your Customer Dashboard, navigate to "My Bookings & Receipts", and click the "Receipt" button on any booking to print or save as PDF.' }
+      ]
+    };
+
+    // -------------------- 3. NAVIGATION & UI HELPERS --------------------
+    function navigateTo(viewId) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) {
+        target.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (viewId === 'home') { renderFeaturedHalls(); renderHomeReviews(); renderFAQs(); }
+      if (viewId === 'explore') { applyFilters(); }
+      if (viewId === 'user-dashboard') { renderUserDashboard(); }
+      if (viewId === 'admin-dashboard') { renderAdminDashboard(); }
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-forest-900 text-white border-gold-500',
+        error: 'bg-red-800 text-white border-red-400',
+        info: 'bg-forest-800 text-white border-beige-300'
+      };
+      const icons = {
+        success: 'fa-circle-check text-gold-400',
+        error: 'fa-triangle-exclamation text-red-200',
+        info: 'fa-circle-info text-gold-400'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border-l-4 ${colors[type] || colors.success} text-sm font-medium fade-in`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success} text-lg"></i><span class="flex-1">${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openQuickDemoModal() { openModal('demo-modal'); }
+
+    // -------------------- 4. AUTHENTICATION & ROLE-BASED ACCESS --------------------
+    function openAuthModal(mode = 'login') {
+      switchAuthMode(mode);
+      openModal('auth-modal');
+    }
+
+    function switchAuthMode(mode) {
+      document.getElementById('form-login').classList.add('hidden');
+      document.getElementById('form-register').classList.add('hidden');
+      document.getElementById('form-forgot').classList.add('hidden');
+
+      if (mode === 'login') {
+        document.getElementById('form-login').classList.remove('hidden');
+        document.getElementById('auth-modal-title').innerText = 'Welcome Back';
+        document.getElementById('auth-modal-subtitle').innerText = 'Sign in to access your dashboard';
+      } else if (mode === 'register') {
+        document.getElementById('form-register').classList.remove('hidden');
+        document.getElementById('auth-modal-title').innerText = 'Create Account';
+        document.getElementById('auth-modal-subtitle').innerText = 'Register to book community halls online';
+      } else {
+        document.getElementById('form-forgot').classList.remove('hidden');
+        document.getElementById('auth-modal-title').innerText = 'Reset Password';
+        document.getElementById('auth-modal-subtitle').innerText = 'Recover access to your account';
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+
+      const user = dbState.users.find(u => u.email.toLowerCase() === email && u.password === pass);
+      if (!user) {
+        showToast('Invalid email or password. Try the Demo Login buttons above!', 'error');
+        return;
+      }
+      if (user.status === 'Suspended') {
+        showToast('This account has been suspended by the administrator.', 'error');
+        return;
+      }
+      completeLogin(user);
+    }
+
+    function quickLogin(role) {
+      const user = dbState.users.find(u => u.role === role);
+      if (user) completeLogin(user);
+    }
+
+    function completeLogin(user) {
+      dbState.currentUser = user;
+      closeModal('auth-modal');
+      updateAuthHeaderUI();
+      showToast(`Welcome, ${user.name}!`, 'success');
+      if (user.role === 'admin') {
+        navigateTo('admin-dashboard');
+      } else {
+        navigateTo('user-dashboard');
+      }
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const pass = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+
+      if (pass !== confirm) {
+        showToast('Passwords do not match!', 'error');
+        return;
+      }
+      if (dbState.users.some(u => u.email.toLowerCase() === email)) {
+        showToast('An account with this email already exists.', 'error');
+        return;
+      }
+
+      const newUser = {
+        id: 'U' + (dbState.users.length + 1),
+        name,
+        email,
+        phone,
+        password: pass,
+        role: 'user',
+        status: 'Active',
+        joined: todayStr
+      };
+      dbState.users.push(newUser);
+      completeLogin(newUser);
+    }
+
+    function handleForgotPassword(e) {
+      e.preventDefault();
+      const email = document.getElementById('forgot-email').value.trim();
+      showToast(`Password reset link sent to ${email} (Simulated).`, 'info');
+      switchAuthMode('login');
+    }
+
+    function logout() {
+      dbState.currentUser = null;
+      updateAuthHeaderUI();
+      navigateTo('home');
+      showToast('You have been logged out.', 'info');
+    }
+
+    function updateAuthHeaderUI() {
+      const guestDiv = document.getElementById('auth-buttons-guest');
+      const userDiv = document.getElementById('auth-buttons-user');
+      const notifWrap = document.getElementById('notif-wrapper');
+
+      if (dbState.currentUser) {
+        guestDiv.classList.add('hidden');
+        userDiv.classList.remove('hidden');
+        userDiv.classList.add('flex');
+        notifWrap.classList.remove('hidden');
+        document.getElementById('nav-user-name').innerText =
+          dbState.currentUser.role === 'admin' ? 'Admin Panel' : dbState.currentUser.name.split(' ')[0];
+        renderNotifications();
+      } else {
+        guestDiv.classList.remove('hidden');
+        userDiv.classList.add('hidden');
+        userDiv.classList.remove('flex');
+        notifWrap.classList.add('hidden');
+      }
+    }
+
+    function goToDashboard() {
+      if (!dbState.currentUser) return openAuthModal('login');
+      navigateTo(dbState.currentUser.role === 'admin' ? 'admin-dashboard' : 'user-dashboard');
+    }
+
+    // Notifications
+    function toggleNotifDropdown() {
+      document.getElementById('notif-dropdown').classList.toggle('hidden');
+    }
+
+    function renderNotifications() {
+      if (!dbState.currentUser) return;
+      const myNotifs = dbState.notifications.filter(n => n.userId === dbState.currentUser.id);
+      const unreadCount = myNotifs.filter(n => !n.read).length;
+      const badge = document.getElementById('notif-badge');
+      if (unreadCount > 0) {
+        badge.innerText = unreadCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const list = document.getElementById('notif-list');
+      if (myNotifs.length === 0) {
+        list.innerHTML = `<div class="p-4 text-center text-xs text-gray-500">No notifications yet.</div>`;
+        return;
+      }
+      list.innerHTML = myNotifs.map(n => `
+        <div class="p-3.5 ${n.read ? 'bg-white' : 'bg-forest-50/70'}">
+          <p class="text-xs text-gray-800 leading-snug">${n.text}</p>
+          <span class="text-[10px] text-gray-400 mt-1 block">${n.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function markAllRead() {
+      if (!dbState.currentUser) return;
+      dbState.notifications.forEach(n => {
+        if (n.userId === dbState.currentUser.id) n.read = true;
+      });
+      renderNotifications();
+    }
+
+    // -------------------- 5. HALL CARDS, SEARCH & FILTERS --------------------
+    function createHallCardHTML(hall) {
+      const isMaint = hall.status === 'Maintenance';
+      return `
+        <div class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-beige-200 flex flex-col group">
+          <div class="relative h-56 overflow-hidden bg-forest-900">
+            <img src="${hall.images[0]}"
+                 onerror="this.src='https://placehold.co/800x500/19472f/c9a03b?text=${encodeURIComponent(hall.name)}'"
+                 alt="${hall.name}"
+                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${isMaint ? 'opacity-50 grayscale' : ''}" />
+            <div class="absolute top-3 left-3 flex gap-2">
+              <span class="px-3 py-1 rounded-full bg-forest-900/90 text-white text-xs font-semibold backdrop-blur flex items-center gap-1">
+                <i class="fa-solid fa-location-dot text-gold-400"></i> ${hall.location}
+              </span>
+              ${isMaint ? `<span class="px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold">Maintenance</span>` : ''}
+            </div>
+            <div class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-forest-900 text-xs font-bold shadow flex items-center gap-1">
+              <i class="fa-solid fa-star text-gold-500"></i> ${hall.rating} <span class="text-gray-400 font-normal">(${hall.reviewsCount})</span>
+            </div>
+          </div>
+
+          <div class="p-5 flex-grow flex flex-col justify-between space-y-4">
+            <div>
+              <h3 class="font-serif text-xl font-bold text-forest-900 group-hover:text-forest-700 transition line-clamp-1">${hall.name}</h3>
+              <p class="text-xs text-gray-500 mt-1 line-clamp-1"><i class="fa-solid fa-map-pin mr-1 text-gold-600"></i>${hall.address}</p>
+
+              <div class="flex items-center gap-4 mt-3 text-xs font-semibold text-gray-700 bg-beige-50 px-3 py-2 rounded-xl border border-beige-200">
+                <span><i class="fa-solid fa-users text-forest-700 mr-1"></i> Up to ${hall.capacity} Guests</span>
+                <span>•</span>
+                <span class="text-forest-800 font-bold">₹${hall.pricePerDay.toLocaleString('en-IN')}<span class="font-normal text-gray-500">/day</span></span>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                ${hall.facilities.slice(0, 4).map(f => `
+                  <span class="px-2.5 py-1 rounded-lg bg-forest-50 text-forest-800 text-[11px] font-medium border border-forest-100">${f}</span>
+                `).join('')}
+                ${hall.facilities.length > 4 ? `<span class="px-2 py-1 rounded-lg bg-gray-100 text-gray-600 text-[11px]">+${hall.facilities.length - 4}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-gray-100">
+              <button onclick="viewHallDetails('${hall.id}')" class="py-2.5 px-3 rounded-xl border border-forest-800 text-forest-800 hover:bg-forest-50 font-semibold text-xs sm:text-sm transition">
+                View Details
+              </button>
+              <button onclick="openBookingModal('${hall.id}')" ${isMaint ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl ${isMaint ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'gold-gradient text-forest-900 hover:opacity-95 shadow'} font-bold text-xs sm:text-sm transition">
+                ${isMaint ? 'Unavailable' : 'Book Now'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFeaturedHalls() {
+      const grid = document.getElementById('featured-halls-grid');
+      const featured = dbState.halls.filter(h => h.featured).slice(0, 3);
+      grid.innerHTML = featured.map(createHallCardHTML).join('');
+    }
+
+    function handleHeroSearch(e) {
+      e.preventDefault();
+      document.getElementById('filter-location').value = document.getElementById('hero-location').value;
+      document.getElementById('filter-date').value = document.getElementById('hero-date').value;
+      document.getElementById('filter-capacity').value = document.getElementById('hero-guests').value;
+      const budget = document.getElementById('hero-budget').value;
+      if (budget !== '999999') {
+        document.getElementById('filter-price').value = budget;
+        document.getElementById('price-range-val').innerText = '₹' + Number(budget).toLocaleString('en-IN');
+      }
+      navigateTo('explore');
+    }
+
+    function filterByCity(city) {
+      document.getElementById('filter-location').value = city;
+      navigateTo('explore');
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-keyword').value = '';
+      document.getElementById('filter-location').value = '';
+      document.getElementById('filter-date').value = '';
+      document.getElementById('filter-price').value = 120000;
+      document.getElementById('price-range-val').innerText = '₹1,20,000';
+      document.getElementById('filter-capacity').value = '0';
+      document.querySelectorAll('.filter-facility').forEach(cb => cb.checked = false);
+      applyFilters();
+    }
+
+    function isHallAvailableOnDate(hallId, dateStr) {
+      if (!dateStr) return true;
+      const dayBookings = dbState.bookings.filter(b => b.hallId === hallId && b.date === dateStr && b.status !== 'Cancelled' && b.status !== 'Rejected');
+      if (dayBookings.some(b => b.slot === 'Full Day')) return false;
+      const hasMorning = dayBookings.some(b => b.slot === 'Morning');
+      const hasEvening = dayBookings.some(b => b.slot === 'Evening');
+      return !(hasMorning && hasEvening);
+    }
+
+    function applyFilters() {
+      const kw = document.getElementById('filter-keyword').value.toLowerCase();
+      const loc = document.getElementById('filter-location').value;
+      const date = document.getElementById('filter-date').value;
+      const maxPrice = Number(document.getElementById('filter-price').value);
+      const minCap = Number(document.getElementById('filter-capacity').value);
+      const reqFacs = Array.from(document.querySelectorAll('.filter-facility:checked')).map(cb => cb.value);
+      const sort = document.getElementById('sort-halls').value;
+
+      let filtered = dbState.halls.filter(h => {
+        if (kw && !h.name.toLowerCase().includes(kw) && !h.location.toLowerCase().includes(kw)) return false;
+        if (loc && h.location !== loc) return false;
+        if (h.pricePerDay > maxPrice) return false;
+        if (h.capacity < minCap) return false;
+        if (date && (!isHallAvailableOnDate(h.id, date) || h.status === 'Maintenance')) return false;
+        if (reqFacs.length > 0 && !reqFacs.every(f => h.facilities.includes(f))) return false;
+        return true;
+      });
+
+      if (sort === 'price-asc') filtered.sort((a, b) => a.pricePerDay - b.pricePerDay);
+      if (sort === 'price-desc') filtered.sort((a, b) => b.pricePerDay - a.pricePerDay);
+      if (sort === 'cap-desc') filtered.sort((a, b) => b.capacity - a.capacity);
+      if (sort === 'rating-desc') filtered.sort((a, b) => b.rating - a.rating);
+
+      document.getElementById('explore-count').innerText = `Showing ${filtered.length} community hall${filtered.length === 1 ? '' : 's'}`;
+      const grid = document.getElementById('explore-halls-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white p-12 rounded-2xl border border-beige-200 text-center space-y-3">
+            <i class="fa-solid fa-building-circle-exclamation text-4xl text-gold-500"></i>
+            <h3 class="font-serif text-xl font-bold text-forest-900">No Matching Halls Found</h3>
+            <p class="text-sm text-gray-500">Try adjusting your budget, capacity, or clearing the selected date filter.</p>
+            <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-forest-800 text-white text-xs font-bold">Reset Filters</button>
+          </div>`;
+      } else {
+        grid.innerHTML = filtered.map(createHallCardHTML).join('');
+      }
+    }
+
+    // -------------------- 6. HALL DETAILS & INTERACTIVE AVAILABILITY CALENDAR --------------------
+    function viewHallDetails(hallId) {
+      dbState.selectedHallId = hallId;
+      const hall = dbState.halls.find(h => h.id === hallId);
+      if (!hall) return;
+
+      const hallReviews = dbState.reviews.filter(r => r.hallId === hallId);
+      const container = document.getElementById('hall-details-content');
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Left 2 Columns: Gallery, Info, Rules, Reviews -->
+          <div class="lg:col-span-2 space-y-8">
+            <!-- Photo Gallery -->
+            <div class="bg-white p-4 rounded-3xl shadow-sm border border-beige-200 space-y-3">
+              <div class="h-72 sm:h-96 rounded-2xl overflow-hidden bg-forest-900">
+                <img id="main-hall-photo" src="${hall.images[0]}"
+                     onerror="this.src='https://placehold.co/1000x600/19472f/c9a03b?text=${encodeURIComponent(hall.name)}'"
+                     class="w-full h-full object-cover" />
+              </div>
+              ${hall.images.length > 1 ? `
+                <div class="flex gap-3 overflow-x-auto pb-1">
+                  ${hall.images.map((img, idx) => `
+                    <img src="${img}" onclick="document.getElementById('main-hall-photo').src='${img}'"
+                         class="w-24 h-16 object-cover rounded-xl cursor-pointer border-2 ${idx === 0 ? 'border-gold-500' : 'border-transparent'} hover:border-gold-500 transition" />
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Hall Overview -->
+            <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-beige-200 space-y-5">
+              <div class="flex flex-wrap justify-between items-start gap-4">
+                <div>
+                  <span class="px-3 py-1 rounded-full bg-forest-50 text-forest-800 text-xs font-bold border border-forest-100">
+                    <i class="fa-solid fa-location-dot text-gold-600 mr-1"></i> ${hall.location}
+                  </span>
+                  <h1 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900 mt-2">${hall.name}</h1>
+                  <p class="text-sm text-gray-500 mt-1">${hall.address}</p>
+                </div>
+                <div class="bg-beige-100 px-4 py-3 rounded-2xl border border-beige-200 text-right">
+                  <span class="text-xs text-gray-500 block">Full Day Tariff</span>
+                  <span class="font-serif text-2xl font-bold text-forest-900">₹${hall.pricePerDay.toLocaleString('en-IN')}</span>
+                  <span class="text-[11px] text-gray-500 block">Morning/Evening: ₹${Math.round(hall.pricePerDay * 0.6).toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+
+              <p class="text-gray-600 text-sm sm:text-base leading-relaxed">${hall.description}</p>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
+                <div class="p-3.5 rounded-2xl bg-beige-50 border border-beige-200">
+                  <span class="text-xs text-gray-500 block">Seating Capacity</span>
+                  <span class="font-bold text-forest-900 text-base"><i class="fa-solid fa-users text-gold-600 mr-1.5"></i>${hall.capacity} Guests</span>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-beige-50 border border-beige-200">
+                  <span class="text-xs text-gray-500 block">Customer Rating</span>
+                  <span class="font-bold text-forest-900 text-base"><i class="fa-solid fa-star text-gold-500 mr-1.5"></i>${hall.rating} / 5.0</span>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-beige-50 border border-beige-200">
+                  <span class="text-xs text-gray-500 block">Hall Status</span>
+                  <span class="font-bold ${hall.status === 'Available' ? 'text-emerald-700' : 'text-red-600'} text-base">${hall.status}</span>
+                </div>
+              </div>
+
+              <!-- Facilities -->
+              <div>
+                <h3 class="font-bold text-forest-900 text-base mb-3">Included Facilities & Amenities</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  ${hall.facilities.map(f => `
+                    <div class="flex items-center gap-2 text-sm text-gray-700 bg-forest-50/60 px-3.5 py-2.5 rounded-xl border border-forest-100">
+                      <i class="fa-solid fa-circle-check text-forest-700"></i> <span>${f}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Rules & Regulations -->
+              <div class="pt-2">
+                <h3 class="font-bold text-forest-900 text-base mb-3">Hall Rules & Regulations</h3>
+                <ul class="space-y-2 text-sm text-gray-600">
+                  ${hall.rules.map(r => `
+                    <li class="flex items-start gap-2"><i class="fa-solid fa-shield-halved text-gold-600 mt-1"></i><span>${r}</span></li>
+                  `).join('')}
+                </ul>
+              </div>
+            </div>
+
+            <!-- Customer Reviews for Hall -->
+            <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-beige-200 space-y-4">
+              <h3 class="font-serif text-xl font-bold text-forest-900">Verified Event Reviews (${hallReviews.length})</h3>
+              ${hallReviews.length === 0 ? `<p class="text-sm text-gray-500">No reviews yet for this venue. Be the first to host and review!</p>` :
+                hallReviews.map(r => `
+                  <div class="p-4 rounded-2xl bg-beige-50 border border-beige-200 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold text-sm text-forest-900">${r.userName}</span>
+                      <span class="text-xs text-gold-600 font-bold">${'★'.repeat(r.rating)}</span>
+                    </div>
+                    <p class="text-sm text-gray-600">"${r.comment}"</p>
+                    <span class="text-[11px] text-gray-400 block">${r.date}</span>
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+
+          <!-- Right Column: Interactive Availability Calendar & Slot Picker -->
+          <div class="lg:col-span-1">
+            <div class="bg-white p-6 rounded-3xl shadow-lg border border-beige-200 sticky top-24 space-y-5">
+              <div>
+                <span class="text-gold-600 font-bold text-xs uppercase tracking-wider">Live Schedule</span>
+                <h3 class="font-serif text-xl font-bold text-forest-900">Availability Calendar</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Select a date to view open time slots</p>
+              </div>
+
+              <!-- Legend -->
+              <div class="flex flex-wrap gap-3 text-[11px] font-semibold bg-beige-50 p-2.5 rounded-xl border border-beige-200">
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Available</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Partial Slot</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Booked</span>
+              </div>
+
+              <!-- Calendar Header & Grid -->
+              <div id="interactive-calendar-widget"></div>
+
+              <!-- Selected Date Slot Status -->
+              <div id="calendar-slot-details" class="space-y-2.5 pt-2 border-t border-gray-100"></div>
+
+              <button onclick="openBookingModal('${hall.id}', dbState.selectedCalDate)" ${hall.status === 'Maintenance' ? 'disabled' : ''}
+                      class="w-full py-3.5 rounded-xl ${hall.status === 'Maintenance' ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'gold-gradient text-forest-900 hover:opacity-95 shadow-lg'} font-bold text-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-calendar-plus"></i>
+                <span>${hall.status === 'Maintenance' ? 'Hall Under Maintenance' : 'Proceed to Book Selected Date'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      navigateTo('hall-details');
+      renderAvailabilityCalendar();
+    }
+
+    function changeCalendarMonth(delta) {
+      dbState.calendarMonth += delta;
+      if (dbState.calendarMonth > 11) {
+        dbState.calendarMonth = 0;
+        dbState.calendarYear++;
+      } else if (dbState.calendarMonth < 0) {
+        dbState.calendarMonth = 11;
+        dbState.calendarYear--;
+      }
+      renderAvailabilityCalendar();
+    }
+
+    function selectCalendarDate(dateStr) {
+      dbState.selectedCalDate = dateStr;
+      renderAvailabilityCalendar();
+    }
+
+    function getDateBookingStatus(hallId, dateStr) {
+      const active = dbState.bookings.filter(b => b.hallId === hallId && b.date === dateStr && b.status !== 'Cancelled' && b.status !== 'Rejected');
+      if (active.length === 0) return 'free';
+      if (active.some(b => b.slot === 'Full Day')) return 'full';
+      const m = active.some(b => b.slot === 'Morning');
+      const e = active.some(b => b.slot === 'Evening');
+      if (m && e) return 'full';
+      return 'partial';
+    }
+
+    function renderAvailabilityCalendar() {
+      const hallId = dbState.selectedHallId;
+      const year = dbState.calendarYear;
+      const month = dbState.calendarMonth;
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      let cellsHTML = '';
+      for (let i = 0; i < firstDay; i++) {
+        cellsHTML += `<div></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isPast = dStr < todayStr;
+        const status = getDateBookingStatus(hallId, dStr);
+        const isSelected = dStr === dbState.selectedCalDate;
+
+        let bgClass = 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100';
+        if (isPast) {
+          bgClass = 'bg-gray-100 text-gray-400 border-transparent cursor-not-allowed';
+        } else if (status === 'full') {
+          bgClass = 'bg-red-100 text-red-800 border-red-300';
+        } else if (status === 'partial') {
+          bgClass = 'bg-amber-100 text-amber-900 border-amber-300';
+        }
+
+        if (isSelected) {
+          bgClass += ' ring-2 ring-forest-900 font-extrabold scale-105';
+        }
+
+        cellsHTML += `
+          <button type="button" ${isPast ? 'disabled' : `onclick="selectCalendarDate('${dStr}')"`}
+                  class="h-9 rounded-lg border text-xs font-semibold transition flex items-center justify-center ${bgClass}">
+            ${day}
+          </button>
+        `;
+      }
+
+      document.getElementById('interactive-calendar-widget').innerHTML = `
+        <div class="flex justify-between items-center mb-3">
+          <button type="button" onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-lg bg-beige-100 hover:bg-beige-200 text-forest-900 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+          <span class="font-bold text-sm text-forest-900">${monthNames[month]} ${year}</span>
+          <button type="button" onclick="changeCalendarMonth(1)" class="w-8 h-8 rounded-lg bg-beige-100 hover:bg-beige-200 text-forest-900 flex items-center justify-center"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-gray-400 mb-1">
+          <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5">${cellsHTML}</div>
+      `;
+
+      // Render slot details for selected date
+      const selDate = dbState.selectedCalDate;
+      const activeBookings = dbState.bookings.filter(b => b.hallId === hallId && b.date === selDate && b.status !== 'Cancelled' && b.status !== 'Rejected');
+      const fullBooked = activeBookings.some(b => b.slot === 'Full Day');
+      const mornBooked = fullBooked || activeBookings.some(b => b.slot === 'Morning');
+      const eveBooked = fullBooked || activeBookings.some(b => b.slot === 'Evening');
+
+      const slotBox = document.getElementById('calendar-slot-details');
+      slotBox.innerHTML = `
+        <p class="text-xs font-bold text-forest-900">Slots for <span class="text-gold-600">${selDate}</span>:</p>
+        <div class="space-y-1.5 text-xs">
+          <div class="flex justify-between items-center px-3 py-2 rounded-xl ${fullBooked || mornBooked || eveBooked ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}">
+            <span class="font-semibold">Full Day (8 AM - 10 PM)</span>
+            <span class="font-bold">${fullBooked || mornBooked || eveBooked ? 'Unavailable' : 'Available'}</span>
+          </div>
+          <div class="flex justify-between items-center px-3 py-2 rounded-xl ${mornBooked ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}">
+            <span class="font-semibold">Morning (8 AM - 2 PM)</span>
+            <span class="font-bold">${mornBooked ? 'Already Booked' : 'Available'}</span>
+          </div>
+          <div class="flex justify-between items-center px-3 py-2 rounded-xl ${eveBooked ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}">
+            <span class="font-semibold">Evening (4 PM - 10 PM)</span>
+            <span class="font-bold">${eveBooked ? 'Already Booked' : 'Available'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------- 7. BOOKING SYSTEM & CONFLICT PREVENTION --------------------
+    function openBookingModal(hallId, prefillDate = '') {
+      if (!dbState.currentUser) {
+        showToast('Please login or register to book a community hall.', 'info');
+        openAuthModal('login');
+        return;
+      }
+      const hall = dbState.halls.find(h => h.id === hallId);
+      if (!hall || hall.status === 'Maintenance') return;
+
+      document.getElementById('book-hall-id').value = hall.id;
+      document.getElementById('booking-modal-hall-title').innerText = `Book: ${hall.name}`;
+      document.getElementById('book-cust-name').value = dbState.currentUser.name;
+      document.getElementById('book-cust-phone').value = dbState.currentUser.phone || '';
+      document.getElementById('book-guests').value = Math.min(300, hall.capacity);
+      document.getElementById('book-guests').max = hall.capacity;
+
+      const dateInput = document.getElementById('book-date');
+      dateInput.min = todayStr;
+      dateInput.value = prefillDate || addDays(4);
+
+      document.getElementById('addon-decor').checked = false;
+      document.getElementById('addon-catering').checked = false;
+      document.getElementById('addon-sound').checked = false;
+
+      syncSlotTimes();
+      checkModalSlotAvailability();
+      recalculateBookingPrice();
+      openModal('booking-modal');
+    }
+
+    function syncSlotTimes() {
+      const slot = document.getElementById('book-slot').value;
+      const start = document.getElementById('book-start-time');
+      const end = document.getElementById('book-end-time');
+      if (slot === 'Full Day') { start.value = '08:00'; end.value = '22:00'; }
+      if (slot === 'Morning') { start.value = '08:00'; end.value = '14:00'; }
+      if (slot === 'Evening') { start.value = '16:00'; end.value = '22:00'; }
+    }
+
+    function hasBookingConflict(hallId, dateStr, requestedSlot) {
+      const existing = dbState.bookings.filter(b =>
+        b.hallId === hallId &&
+        b.date === dateStr &&
+        b.status !== 'Cancelled' &&
+        b.status !== 'Rejected'
+      );
+      if (existing.length === 0) return false;
+      if (requestedSlot === 'Full Day') return true; // Any existing booking blocks Full Day
+      if (existing.some(b => b.slot === 'Full Day')) return true; // Full Day blocks Morning/Evening
+      return existing.some(b => b.slot === requestedSlot);
+    }
+
+    function checkModalSlotAvailability() {
+      const hallId = document.getElementById('book-hall-id').value;
+      const dateStr = document.getElementById('book-date').value;
+      const slot = document.getElementById('book-slot').value;
+      const banner = document.getElementById('modal-slot-status');
+      const submitBtn = document.getElementById('btn-submit-booking');
+
+      if (hasBookingConflict(hallId, dateStr, slot)) {
+        banner.className = 'p-3 rounded-xl text-xs font-semibold flex items-center gap-2 bg-red-50 text-red-700 border border-red-200';
+        banner.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> <span>Conflict Alert: The "${slot}" slot on ${dateStr} is already reserved. Please choose another slot or date.</span>`;
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        return false;
+      } else {
+        banner.className = 'p-3 rounded-xl text-xs font-semibold flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
+        banner.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>Great news! "${slot}" on ${dateStr} is available for booking.</span>`;
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        return true;
+      }
+    }
+
+    function recalculateBookingPrice() {
+      const hallId = document.getElementById('book-hall-id').value;
+      const hall = dbState.halls.find(h => h.id === hallId);
+      if (!hall) return;
+
+      const slot = document.getElementById('book-slot').value;
+      const baseRent = slot === 'Full Day' ? hall.pricePerDay : Math.round(hall.pricePerDay * 0.6);
+
+      let addons = 0;
+      if (document.getElementById('addon-decor').checked) addons += 12000;
+      if (document.getElementById('addon-catering').checked) addons += 18000;
+      if (document.getElementById('addon-sound').checked) addons += 5000;
+
+      const tax = Math.round((baseRent + addons) * 0.05);
+      const total = baseRent + addons + tax;
+      const advance = Math.round(total * 0.30);
+
+      document.getElementById('price-hall-rent').innerText = `₹${baseRent.toLocaleString('en-IN')}`;
+      document.getElementById('price-addons').innerText = `₹${addons.toLocaleString('en-IN')}`;
+      document.getElementById('price-tax').innerText = `₹${tax.toLocaleString('en-IN')}`;
+      document.getElementById('price-total').innerText = `₹${total.toLocaleString('en-IN')}`;
+      document.getElementById('price-advance').innerText = `₹${advance.toLocaleString('en-IN')}`;
+    }
+
+    function submitBooking(e) {
+      e.preventDefault();
+      if (!checkModalSlotAvailability()) {
+        showToast('Cannot submit: Selected slot is unavailable.', 'error');
+        return;
+      }
+
+      const hallId = document.getElementById('book-hall-id').value;
+      const hall = dbState.halls.find(h => h.id === hallId);
+      const guests = Number(document.getElementById('book-guests').value);
+
+      if (guests > hall.capacity) {
+        showToast(`Maximum seating capacity for this hall is ${hall.capacity} guests.`, 'error');
+        return;
+      }
+
+      const slot = document.getElementById('book-slot').value;
+      const baseRent = slot === 'Full Day' ? hall.pricePerDay : Math.round(hall.pricePerDay * 0.6);
+      let addons = 0;
+      if (document.getElementById('addon-decor').checked) addons += 12000;
+      if (document.getElementById('addon-catering').checked) addons += 18000;
+      if (document.getElementById('addon-sound').checked) addons += 5000;
+      const tax = Math.round((baseRent + addons) * 0.05);
+      const total = baseRent + addons + tax;
+      const advance = Math.round(total * 0.30);
+      const payMode = document.querySelector('input[name="pay-mode"]:checked').value;
+
+      const refId = 'SB-2026-' + Math.floor(1000 + Math.random() * 9000);
+      const newBooking = {
+        id: refId,
+        userId: dbState.currentUser.id,
+        customerName: document.getElementById('book-cust-name').value.trim(),
+        customerPhone: document.getElementById('book-cust-phone').value.trim(),
+        hallId: hall.id,
+        hallName: hall.name,
+        eventType: document.getElementById('book-event-type').value,
+        date: document.getElementById('book-date').value,
+        slot,
+        startTime: document.getElementById('book-start-time').value,
+        endTime: document.getElementById('book-end-time').value,
+        guests,
+        notes: document.getElementById('book-notes').value.trim(),
+        hallRent: baseRent,
+        addonCost: addons,
+        tax,
+        totalAmount: total,
+        advancePaid: advance,
+        paymentMode: payMode,
+        status: 'Pending',
+        createdAt: todayStr
+      };
+
+      dbState.bookings.unshift(newBooking);
+
+      // Notify Admin
+      dbState.notifications.unshift({
+        id: 'N' + Date.now(),
+        userId: 'ADM1',
+        text: `New booking request ${refId} by ${newBooking.customerName} for ${hall.name} (${newBooking.date}).`,
+        time: 'Just now',
+        read: false
+      });
+
+      closeModal('booking-modal');
+      showReceiptModal(refId);
+      showToast(`Booking ${refId} submitted! Status: Pending Admin Approval.`, 'success');
+
+      if (!document.getElementById('view-hall-details').classList.contains('hidden')) {
+        renderAvailabilityCalendar();
+      }
+    }
+
+    function showReceiptModal(bookingId) {
+      const b = dbState.bookings.find(item => item.id === bookingId);
+      if (!b) return;
+
+      document.getElementById('rec-ref-id').innerText = b.id;
+      document.getElementById('rec-issued-date').innerText = b.createdAt;
+      document.getElementById('rec-cust-name').innerText = b.customerName;
+      document.getElementById('rec-cust-phone').innerText = b.customerPhone;
+      document.getElementById('rec-hall-name').innerText = b.hallName;
+      document.getElementById('rec-event-info').innerText = `${b.eventType} (${b.guests} Guests)`;
+      document.getElementById('rec-event-date').innerText = b.date;
+      document.getElementById('rec-event-slot').innerText = `${b.slot} (${b.startTime} - ${b.endTime})`;
+      document.getElementById('rec-total-amt').innerText = `₹${b.totalAmount.toLocaleString('en-IN')}`;
+      document.getElementById('rec-pay-mode').innerText = b.paymentMode;
+      document.getElementById('rec-adv-paid').innerText = `₹${b.advancePaid.toLocaleString('en-IN')}`;
+      document.getElementById('rec-bal-due').innerText = `₹${(b.totalAmount - b.advancePaid).toLocaleString('en-IN')}`;
+
+      const badge = document.getElementById('rec-status-badge');
+      badge.innerText = b.status;
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold ${getStatusBadgeClass(b.status)}`;
+
+      openModal('receipt-modal');
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Approved') return 'bg-emerald-100 text-emerald-800';
+      if (status === 'Pending') return 'bg-amber-100 text-amber-800';
+      return 'bg-red-100 text-red-800';
+    }
+
+    // -------------------- 8. USER DASHBOARD --------------------
+    let activeUserTab = 'bookings';
+
+    function switchUserTab(tab) {
+      activeUserTab = tab;
+      document.querySelectorAll('.user-tab-btn').forEach(btn => {
+        btn.className = 'user-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-gray-700 hover:bg-beige-100';
+      });
+      document.getElementById(`utab-${tab}`).className = 'user-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-forest-800 text-white';
+      renderUserDashboard();
+    }
+
+    function renderUserDashboard() {
+      const user = dbState.currentUser;
+      if (!user) return;
+
+      document.getElementById('user-dash-greeting').innerText = `Welcome back, ${user.name}!`;
+      document.getElementById('user-dash-meta').innerText = `${user.email} • ${user.phone} • Member since ${user.joined}`;
+
+      const body = document.getElementById('user-dashboard-body');
+      const myBookings = dbState.bookings.filter(b => b.userId === user.id);
+
+      if (activeUserTab === 'bookings') {
+        if (myBookings.length === 0) {
+          body.innerHTML = `
+            <div class="bg-white p-12 rounded-2xl border border-beige-200 text-center space-y-3">
+              <i class="fa-regular fa-calendar-xmark text-4xl text-gold-500"></i>
+              <h3 class="font-serif text-xl font-bold text-forest-900">No Bookings Yet</h3>
+              <p class="text-sm text-gray-500">Explore our community halls and reserve your event venue online.</p>
+              <button onclick="navigateTo('explore')" class="px-5 py-2.5 rounded-xl bg-forest-800 text-white text-xs font-bold">Explore Halls</button>
+            </div>`;
+          return;
+        }
+
+        body.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            ${myBookings.map(b => {
+              const canCancel = (b.status === 'Pending' || b.status === 'Approved') && b.date >= todayStr;
+              return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-beige-200 flex flex-col justify-between space-y-4">
+                  <div>
+                    <div class="flex justify-between items-start gap-2">
+                      <span class="font-mono text-xs font-bold text-gold-600">${b.id}</span>
+                      <span class="px-3 py-1 rounded-full text-xs font-bold ${getStatusBadgeClass(b.status)}">${b.status}</span>
+                    </div>
+                    <h3 class="font-serif text-lg font-bold text-forest-900 mt-1">${b.hallName}</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">${b.eventType} • ${b.guests} Guests</p>
+
+                    <div class="grid grid-cols-2 gap-2 mt-4 p-3 rounded-xl bg-beige-50 border border-beige-200 text-xs">
+                      <div><span class="text-gray-400 block">Date</span><span class="font-bold text-gray-800">${b.date}</span></div>
+                      <div><span class="text-gray-400 block">Slot</span><span class="font-bold text-gray-800">${b.slot}</span></div>
+                      <div><span class="text-gray-400 block">Total Amount</span><span class="font-bold text-forest-900">₹${b.totalAmount.toLocaleString('en-IN')}</span></div>
+                      <div><span class="text-gray-400 block">Advance Paid</span><span class="font-bold text-emerald-700">₹${b.advancePaid.toLocaleString('en-IN')}</span></div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-2.5 pt-2 border-t border-gray-100">
+                    <button onclick="showReceiptModal('${b.id}')" class="flex-1 py-2 px-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5">
+                      <i class="fa-solid fa-receipt"></i> Download Receipt
+                    </button>
+                    ${canCancel ? `
+                      <button onclick="cancelUserBooking('${b.id}')" class="py-2 px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs">
+                        Cancel
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (activeUserTab === 'profile') {
+        body.innerHTML = `
+          <form onsubmit="updateUserProfile(event)" class="bg-white p-6 sm:p-8 rounded-2xl border border-beige-200 max-w-xl space-y-4">
+            <h3 class="font-serif text-xl font-bold text-forest-900">Account Profile Settings</h3>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Full Name</label>
+              <input type="text" id="prof-name" value="${user.name}" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Email Address (Read-only)</label>
+              <input type="email" value="${user.email}" disabled class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Phone Number</label>
+              <input type="tel" id="prof-phone" value="${user.phone}" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm" />
+            </div>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-forest-800 text-white font-bold text-sm">Save Changes</button>
+          </form>
+        `;
+      } else if (activeUserTab === 'feedback') {
+        body.innerHTML = `
+          <form onsubmit="submitUserReview(event)" class="bg-white p-6 sm:p-8 rounded-2xl border border-beige-200 max-w-xl space-y-4">
+            <h3 class="font-serif text-xl font-bold text-forest-900">Rate Your Venue Experience</h3>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Select Community Hall</label>
+              <select id="rev-hall" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm">
+                ${dbState.halls.map(h => `<option value="${h.id}">${h.name} (${h.location})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Rating</label>
+              <select id="rev-rating" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm">
+                <option value="5">★★★★★ (5 - Excellent)</option>
+                <option value="4">★★★★☆ (4 - Very Good)</option>
+                <option value="3">★★★☆☆ (3 - Good)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Your Review</label>
+              <textarea id="rev-comment" rows="3" required placeholder="Share details about cleanliness, facilities, and staff..." class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+            </div>
+            <button type="submit" class="px-6 py-2.5 rounded-xl gold-gradient text-forest-900 font-bold text-sm shadow">Publish Review</button>
+          </form>
+        `;
+      }
+    }
+
+    function cancelUserBooking(bookingId) {
+      const b = dbState.bookings.find(item => item.id === bookingId);
+      if (!b) return;
+      b.status = 'Cancelled';
+      showToast(`Booking ${bookingId} has been cancelled.`, 'info');
+      renderUserDashboard();
+    }
+
+    function updateUserProfile(e) {
+      e.preventDefault();
+      dbState.currentUser.name = document.getElementById('prof-name').value.trim();
+      dbState.currentUser.phone = document.getElementById('prof-phone').value.trim();
+      updateAuthHeaderUI();
+      renderUserDashboard();
+      showToast('Profile updated successfully!', 'success');
+    }
+
+    function submitUserReview(e) {
+      e.preventDefault();
+      const hallId = document.getElementById('rev-hall').value;
+      const hall = dbState.halls.find(h => h.id === hallId);
+      const rating = Number(document.getElementById('rev-rating').value);
+      const comment = document.getElementById('rev-comment').value.trim();
+
+      dbState.reviews.unshift({
+        id: 'R' + Date.now(),
+        hallId,
+        hallName: hall.name,
+        userName: dbState.currentUser.name,
+        rating,
+        comment,
+        date: todayStr
+      });
+      hall.reviewsCount += 1;
+      showToast('Thank you! Your review has been published.', 'success');
+      switchUserTab('bookings');
+    }
+
+    // -------------------- 9. ADMIN DASHBOARD & FULL MANAGEMENT --------------------
+    let activeAdminTab = 'bookings';
+
+    function switchAdminTab(tab) {
+      activeAdminTab = tab;
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.className = 'admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-700 border border-beige-200 hover:bg-beige-100';
+      });
+      document.getElementById(`atab-${tab}`).className = 'admin-tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold bg-forest-800 text-white shadow-sm';
+      renderAdminDashboard();
+    }
+
+    function renderAdminDashboard() {
+      if (!dbState.currentUser || dbState.currentUser.role !== 'admin') return;
+
+      const totalHalls = dbState.halls.length;
+      const totalUsers = dbState.users.filter(u => u.role === 'user').length;
+      const totalBookings = dbState.bookings.length;
+      const pendingCount = dbState.bookings.filter(b => b.status === 'Pending').length;
+      const approvedCount = dbState.bookings.filter(b => b.status === 'Approved').length;
+      const cancelledCount = dbState.bookings.filter(b => b.status === 'Cancelled' || b.status === 'Rejected').length;
+      const totalRevenue = dbState.bookings
+        .filter(b => b.status === 'Approved' || b.status === 'Pending')
+        .reduce((sum, b) => sum + b.advancePaid, 0);
+
+      document.getElementById('admin-kpi-grid').innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border border-beige-200 shadow-sm">
+          <span class="text-[11px] font-bold uppercase text-gray-400 block">Total Halls</span>
+          <span class="font-serif text-2xl font-bold text-forest-900">${totalHalls}</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-beige-200 shadow-sm">
+          <span class="text-[11px] font-bold uppercase text-gray-400 block">Customers</span>
+          <span class="font-serif text-2xl font-bold text-forest-900">${totalUsers}</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-beige-200 shadow-sm">
+          <span class="text-[11px] font-bold uppercase text-gray-400 block">All Bookings</span>
+          <span class="font-serif text-2xl font-bold text-forest-900">${totalBookings}</span>
+        </div>
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-sm">
+          <span class="text-[11px] font-bold uppercase text-amber-700 block">Pending</span>
+          <span class="font-serif text-2xl font-bold text-amber-900">${pendingCount}</span>
+        </div>
+        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+          <span class="text-[11px] font-bold uppercase text-emerald-700 block">Approved</span>
+          <span class="font-serif text-2xl font-bold text-emerald-900">${approvedCount}</span>
+        </div>
+        <div class="bg-red-50 p-4 rounded-2xl border border-red-200 shadow-sm">
+          <span class="text-[11px] font-bold uppercase text-red-700 block">Cancelled</span>
+          <span class="font-serif text-2xl font-bold text-red-900">${cancelledCount}</span>
+        </div>
+        <div class="bg-forest-900 text-white p-4 rounded-2xl border border-gold-500/40 shadow-sm">
+          <span class="text-[11px] font-bold uppercase text-gold-400 block">Collected Rev.</span>
+          <span class="font-serif text-xl font-bold">₹${totalRevenue.toLocaleString('en-IN')}</span>
+        </div>
+      `;
+
+      const body = document.getElementById('admin-dashboard-body');
+
+      // TAB 1: BOOKING MANAGEMENT
+      if (activeAdminTab === 'bookings') {
+        body.innerHTML = `
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-serif text-xl font-bold text-forest-900">Booking Requests & Conflict Guard</h2>
+            <span class="text-xs text-gray-500">Approve or reject pending reservations</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-gray-200 text-xs uppercase text-gray-500 bg-beige-50">
+                  <th class="p-3">Ref ID</th>
+                  <th class="p-3">Customer</th>
+                  <th class="p-3">Community Hall</th>
+                  <th class="p-3">Date & Slot</th>
+                  <th class="p-3">Amount</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                ${dbState.bookings.map(b => `
+                  <tr class="hover:bg-beige-50/50">
+                    <td class="p-3 font-mono text-xs font-bold text-forest-900">${b.id}</td>
+                    <td class="p-3">
+                      <div class="font-semibold text-gray-900">${b.customerName}</div>
+                      <div class="text-xs text-gray-500">${b.customerPhone} • ${b.guests} guests</div>
+                    </td>
+                    <td class="p-3 font-medium text-gray-800">${b.hallName}</td>
+                    <td class="p-3">
+                      <div class="font-semibold text-gray-800">${b.date}</div>
+                      <div class="text-xs text-gray-500">${b.slot}</div>
+                    </td>
+                    <td class="p-3">
+                      <div class="font-bold text-forest-900">₹${b.totalAmount.toLocaleString('en-IN')}</div>
+                      <div class="text-[11px] text-emerald-700">Adv: ₹${b.advancePaid.toLocaleString('en-IN')}</div>
+                    </td>
+                    <td class="p-3">
+                      <span class="px-2.5 py-1 rounded-full text-xs font-bold ${getStatusBadgeClass(b.status)}">${b.status}</span>
+                    </td>
+                    <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                      ${b.status === 'Pending' ? `
+                        <button onclick="adminUpdateBookingStatus('${b.id}', 'Approved')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve</button>
+                        <button onclick="adminUpdateBookingStatus('${b.id}', 'Rejected')" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Reject</button>
+                      ` : ''}
+                      <button onclick="showReceiptModal('${b.id}')" class="px-2.5 py-1.5 rounded-lg bg-beige-200 hover:bg-beige-300 text-forest-900 text-xs font-semibold">Receipt</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // TAB 2: HALL MANAGEMENT
+      else if (activeAdminTab === 'halls') {
+        body.innerHTML = `
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-serif text-xl font-bold text-forest-900">Manage Community Halls (${dbState.halls.length})</h2>
+            <button onclick="openHallFormModal()" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-bold">+ Add Hall</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${dbState.halls.map(h => `
+              <div class="p-4 rounded-2xl border border-beige-200 flex gap-4 items-center justify-between bg-beige-50/40">
+                <div class="flex gap-3.5 items-center">
+                  <img src="${h.images[0]}" onerror="this.src='https://placehold.co/120x120/19472f/ffffff?text=Hall'" class="w-20 h-20 rounded-xl object-cover shrink-0" />
+                  <div>
+                    <span class="text-[11px] font-bold uppercase text-gold-600">${h.location} • Cap: ${h.capacity}</span>
+                    <h3 class="font-bold text-forest-900 text-sm sm:text-base">${h.name}</h3>
+                    <p class="text-xs font-semibold text-gray-700 mt-0.5">₹${h.pricePerDay.toLocaleString('en-IN')} / day</p>
+                    <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${h.status === 'Available' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${h.status}</span>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1.5 shrink-0">
+                  <button onclick="openHallFormModal('${h.id}')" class="px-3 py-1.5 rounded-lg bg-forest-800 text-white text-xs font-semibold">Edit</button>
+                  <button onclick="toggleHallMaintenance('${h.id}')" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-semibold">${h.status === 'Available' ? 'Maintenance' : 'Activate'}</button>
+                  <button onclick="deleteHall('${h.id}')" class="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 text-xs font-semibold">Delete</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // TAB 3: PAYMENT MANAGEMENT
+      else if (activeAdminTab === 'payments') {
+        body.innerHTML = `
+          <h2 class="font-serif text-xl font-bold text-forest-900 mb-4">Payment Records & Balance Tracking</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-gray-200 text-xs uppercase text-gray-500 bg-beige-50">
+                  <th class="p-3">Booking ID</th>
+                  <th class="p-3">Customer</th>
+                  <th class="p-3">Payment Mode</th>
+                  <th class="p-3">Total Tariff</th>
+                  <th class="p-3">Paid Advance</th>
+                  <th class="p-3">Balance Pending</th>
+                  <th class="p-3 text-right">Receipt</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                ${dbState.bookings.map(b => {
+                  const bal = b.totalAmount - b.advancePaid;
+                  return `
+                    <tr>
+                      <td class="p-3 font-mono text-xs font-bold">${b.id}</td>
+                      <td class="p-3 font-medium">${b.customerName}</td>
+                      <td class="p-3 text-xs">${b.paymentMode}</td>
+                      <td class="p-3 font-semibold">₹${b.totalAmount.toLocaleString('en-IN')}</td>
+                      <td class="p-3 text-emerald-700 font-bold">₹${b.advancePaid.toLocaleString('en-IN')}</td>
+                      <td class="p-3 text-amber-700 font-bold">₹${bal.toLocaleString('en-IN')}</td>
+                      <td class="p-3 text-right">
+                        <button onclick="showReceiptModal('${b.id}')" class="px-3 py-1 rounded-lg bg-forest-800 text-white text-xs font-semibold">Generate</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // TAB 4: USER MANAGEMENT
+      else if (activeAdminTab === 'users') {
+        const customers = dbState.users.filter(u => u.role === 'user');
+        body.innerHTML = `
+          <h2 class="font-serif text-xl font-bold text-forest-900 mb-4">Registered Customers (${customers.length})</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-gray-200 text-xs uppercase text-gray-500 bg-beige-50">
+                  <th class="p-3">Name</th>
+                  <th class="p-3">Email & Phone</th>
+                  <th class="p-3">Joined</th>
+                  <th class="p-3">Bookings</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 text-right">Account Control</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                ${customers.map(u => {
+                  const count = dbState.bookings.filter(b => b.userId === u.id).length;
+                  return `
+                    <tr>
+                      <td class="p-3 font-bold text-forest-900">${u.name}</td>
+                      <td class="p-3 text-xs">${u.email}<br><span class="text-gray-500">${u.phone}</span></td>
+                      <td class="p-3 text-xs">${u.joined}</td>
+                      <td class="p-3 font-semibold">${count}</td>
+                      <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${u.status}</span></td>
+                      <td class="p-3 text-right">
+                        <button onclick="toggleUserStatus('${u.id}')" class="px-3 py-1 rounded-lg bg-beige-200 hover:bg-beige-300 text-xs font-bold text-forest-900">
+                          ${u.status === 'Active' ? 'Suspend' : 'Activate'}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // TAB 5: REPORTS & ANALYTICS
+      else if (activeAdminTab === 'reports') {
+        const hallStats = dbState.halls.map(h => {
+          const hBookings = dbState.bookings.filter(b => b.hallId === h.id && b.status !== 'Cancelled' && b.status !== 'Rejected');
+          const rev = hBookings.reduce((s, b) => s + b.totalAmount, 0);
+          return { name: h.name, location: h.location, count: hBookings.length, rev };
+        }).sort((a, b) => b.rev - a.rev);
+
+        const maxRev = Math.max(...hallStats.map(s => s.rev), 1);
+
+        body.innerHTML = `
+          <div class="space-y-8">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-forest-900">Revenue & Popularity Analytics</h2>
+              <p class="text-xs text-gray-500">Live performance breakdown by community hall</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div class="p-5 rounded-2xl bg-beige-50 border border-beige-200 space-y-4">
+                <h3 class="font-bold text-sm text-forest-900 uppercase tracking-wider">Revenue by Venue</h3>
+                ${hallStats.map(s => `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-semibold">
+                      <span class="text-gray-800 truncate pr-2">${s.name}</span>
+                      <span class="text-forest-900 font-bold">₹${s.rev.toLocaleString('en-IN')} (${s.count} bookings)</span>
+                    </div>
+                    <div class="w-full h-3 bg-beige-200 rounded-full overflow-hidden">
+                      <div class="h-full forest-gradient rounded-full" style="width: ${Math.max(8, Math.round((s.rev / maxRev) * 100))}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="p-5 rounded-2xl bg-beige-50 border border-beige-200 space-y-4">
+                <h3 class="font-bold text-sm text-forest-900 uppercase tracking-wider">Monthly Booking Summary (2026)</h3>
+                <div class="grid grid-cols-3 gap-3 text-center">
+                  <div class="bg-white p-4 rounded-xl border border-beige-200">
+                    <span class="text-xs text-gray-400 block">September</span>
+                    <span class="font-serif text-xl font-bold text-forest-900">14</span>
+                    <span class="text-[11px] text-emerald-700 block">₹4.2L Rev</span>
+                  </div>
+                  <div class="bg-white p-4 rounded-xl border border-beige-200">
+                    <span class="text-xs text-gray-400 block">October</span>
+                    <span class="font-serif text-xl font-bold text-forest-900">19</span>
+                    <span class="text-[11px] text-emerald-700 block">₹6.8L Rev</span>
+                  </div>
+                  <div class="bg-white p-4 rounded-xl border border-gold-400">
+                    <span class="text-xs text-gold-600 font-bold block">November</span>
+                    <span class="font-serif text-xl font-bold text-forest-900">${22 + dbState.bookings.length}</span>
+                    <span class="text-[11px] text-emerald-700 block">Peak Season</span>
+                  </div>
+                </div>
+                <p class="text-xs text-gray-600 leading-relaxed pt-2">
+                  <strong>Insight:</strong> Full-day wedding reservations account for 68% of total platform revenue, with Sindhanur and Bengaluru halls achieving the highest occupancy rate.
+                </p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // TAB 6: ENQUIRIES
+      else if (activeAdminTab === 'enquiries') {
+        body.innerHTML = `
+          <h2 class="font-serif text-xl font-bold text-forest-900 mb-4">Customer Enquiries & Complaints (${dbState.enquiries.length})</h2>
+          <div class="space-y-3">
+            ${dbState.enquiries.map(enq => `
+              <div class="p-4 rounded-2xl border border-beige-200 bg-beige-50/60 flex flex-col sm:flex-row justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-forest-900 text-sm">${enq.name}</span>
+                    <span class="text-xs text-gray-500">(${enq.contact})</span>
+                    <span class="px-2 py-0.5 rounded bg-gold-500/20 text-gold-600 text-[11px] font-bold">${enq.type}</span>
+                  </div>
+                  <p class="text-sm text-gray-700 mt-1.5">${enq.message}</p>
+                  <span class="text-[11px] text-gray-400 mt-1 block">Submitted on ${enq.date}</span>
+                </div>
+                <div class="shrink-0">
+                  <button onclick="resolveEnquiry('${enq.id}')" class="px-3.5 py-2 rounded-xl ${enq.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-forest-800 text-white'} text-xs font-bold">
+                    ${enq.status === 'Resolved' ? '✓ Resolved' : 'Mark Resolved'}
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function adminUpdateBookingStatus(bookingId, newStatus) {
+      const booking = dbState.bookings.find(b => b.id === bookingId);
+      if (!booking) return;
+
+      // Prevent approving if another Approved booking overlaps
+      if (newStatus === 'Approved') {
+        const conflict = dbState.bookings.some(b =>
+          b.id !== booking.id &&
+          b.hallId === booking.hallId &&
+          b.date === booking.date &&
+          b.status === 'Approved' &&
+          (b.slot === 'Full Day' || booking.slot === 'Full Day' || b.slot === booking.slot)
+        );
+        if (conflict) {
+          showToast('Conflict Detected! Another approved booking already exists for this hall and slot.', 'error');
+          return;
+        }
+      }
+
+      booking.status = newStatus;
+      dbState.notifications.unshift({
+        id: 'N' + Date.now(),
+        userId: booking.userId,
+        text: `Update: Your booking ${booking.id} for ${booking.hallName} is now ${newStatus.toUpperCase()}.`,
+        time: 'Just now',
+        read: false
+      });
+
+      showToast(`Booking ${bookingId} marked as ${newStatus}.`, newStatus === 'Approved' ? 'success' : 'info');
+      renderAdminDashboard();
+    }
+
+    function openHallFormModal(hallId = null) {
+      document.getElementById('edit-hall-id').value = hallId || '';
+      document.querySelectorAll('.hf-fac').forEach(cb => cb.checked = false);
+
+      if (hallId) {
+        const h = dbState.halls.find(item => item.id === hallId);
+        document.getElementById('hall-form-title').innerText = 'Edit Community Hall';
+        document.getElementById('hf-name').value = h.name;
+        document.getElementById('hf-location').value = h.location;
+        document.getElementById('hf-address').value = h.address;
+        document.getElementById('hf-capacity').value = h.capacity;
+        document.getElementById('hf-price').value = h.pricePerDay;
+        document.getElementById('hf-status').value = h.status;
+        document.getElementById('hf-image').value = h.images[0] || '';
+        document.getElementById('hf-desc').value = h.description;
+        document.querySelectorAll('.hf-fac').forEach(cb => {
+          if (h.facilities.includes(cb.value)) cb.checked = true;
+        });
+      } else {
+        document.getElementById('hall-form-title').innerText = 'Add New Community Hall';
+        document.getElementById('hf-name').value = '';
+        document.getElementById('hf-address').value = '';
+        document.getElementById('hf-capacity').value = 500;
+        document.getElementById('hf-price').value = 40000;
+        document.getElementById('hf-status').value = 'Available';
+        document.getElementById('hf-image').value = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80';
+        document.getElementById('hf-desc').value = '';
+      }
+      openModal('hall-form-modal');
+    }
+
+    function saveHallForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-hall-id').value;
+      const facilities = Array.from(document.querySelectorAll('.hf-fac:checked')).map(cb => cb.value);
+      const imgUrl = document.getElementById('hf-image').value.trim() || 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80';
+
+      const payload = {
+        name: document.getElementById('hf-name').value.trim(),
+        location: document.getElementById('hf-location').value,
+        address: document.getElementById('hf-address').value.trim(),
+        capacity: Number(document.getElementById('hf-capacity').value),
+        pricePerDay: Number(document.getElementById('hf-price').value),
+        status: document.getElementById('hf-status').value,
+        description: document.getElementById('hf-desc').value.trim(),
+        facilities: facilities.length ? facilities : ['Parking', 'Power Backup']
+      };
+
+      if (editId) {
+        const hall = dbState.halls.find(h => h.id === editId);
+        Object.assign(hall, payload);
+        hall.images[0] = imgUrl;
+        showToast('Hall details updated successfully!', 'success');
+      } else {
+        dbState.halls.unshift({
+          id: 'H' + (dbState.halls.length + 10),
+          ...payload,
+          rating: 4.8,
+          reviewsCount: 1,
+          featured: true,
+          images: [imgUrl],
+          rules: ['Standard community hall rules and noise regulations apply.']
+        });
+        showToast('New community hall added to portal!', 'success');
+      }
+
+      closeModal('hall-form-modal');
+      renderAdminDashboard();
+    }
+
+    function toggleHallMaintenance(hallId) {
+      const h = dbState.halls.find(item => item.id === hallId);
+      if (!h) return;
+      h.status = h.status === 'Available' ? 'Maintenance' : 'Available';
+      showToast(`${h.name} status set to ${h.status}.`, 'info');
+      renderAdminDashboard();
+    }
+
+    function deleteHall(hallId) {
+      dbState.halls = dbState.halls.filter(h => h.id !== hallId);
+      showToast('Community hall removed.', 'info');
+      renderAdminDashboard();
+    }
+
+    function toggleUserStatus(userId) {
+      const u = dbState.users.find(item => item.id === userId);
+      if (!u) return;
+      u.status = u.status === 'Active' ? 'Suspended' : 'Active';
+      showToast(`User ${u.name} is now ${u.status}.`, 'info');
+      renderAdminDashboard();
+    }
+
+    function submitEnquiry(e) {
+      e.preventDefault();
+      dbState.enquiries.unshift({
+        id: 'ENQ-' + Math.floor(10 + Math.random() * 90),
+        name: document.getElementById('enq-name').value.trim(),
+        contact: document.getElementById('enq-contact').value.trim(),
+        type: document.getElementById('enq-type').value,
+        message: document.getElementById('enq-message').value.trim(),
+        date: todayStr,
+        status: 'Open'
+      });
+      e.target.reset();
+      showToast('Thank you! Your message has been sent to our support desk.', 'success');
+    }
+
+    function resolveEnquiry(id) {
+      const enq = dbState.enquiries.find(item => item.id === id);
+      if (enq) enq.status = 'Resolved';
+      renderAdminDashboard();
+    }
+
+    // -------------------- 10. HOMEPAGE REVIEWS & FAQS RENDERERS --------------------
+    function renderHomeReviews() {
+      const grid = document.getElementById('home-reviews-grid');
+      grid.innerHTML = dbState.reviews.slice(0, 3).map(r => `
+        <div class="bg-forest-800/80 border border-gold-500/25 p-6 rounded-2xl space-y-4">
+          <div class="flex justify-between items-center text-gold-400 text-sm">
+            <span>${'★'.repeat(r.rating)}</span>
+            <span class="text-xs text-beige-300">${r.date}</span>
+          </div>
+          <p class="text-sm text-beige-100 leading-relaxed">"${r.comment}"</p>
+          <div class="pt-2 border-t border-forest-700">
+            <p class="font-bold text-white text-sm">${r.userName}</p>
+            <p class="text-xs text-gold-400">${r.hallName}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderFAQs() {
+      const container = document.getElementById('faq-container');
+      container.innerHTML = dbState.faqs.map((item, idx) => `
+        <div class="bg-white rounded-2xl border border-beige-200 overflow-hidden">
+          <button onclick="document.getElementById('faq-ans-${idx}').classList.toggle('hidden')"
+                  class="w-full px-6 py-4 text-left font-bold text-forest-900 text-sm sm:text-base flex justify-between items-center hover:bg-beige-50 transition">
+            <span>${item.q}</span>
+            <i class="fa-solid fa-chevron-down text-gold-600 text-xs"></i>
+          </button>
+          <div id="faq-ans-${idx}" class="${idx === 0 ? '' : 'hidden'} px-6 pb-4 text-sm text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
+            ${item.a}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // -------------------- INITIALIZE ON PAGE LOAD --------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('hero-date').min = todayStr;
+      document.getElementById('filter-date').min = todayStr;
+      renderFeaturedHalls();
+      renderHomeReviews();
+      renderFAQs();
+    });
+  </script>
+</body>
+</html>
